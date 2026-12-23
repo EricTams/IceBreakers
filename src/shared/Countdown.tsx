@@ -6,6 +6,8 @@ interface Props {
   /** Host clock minus this device's clock; zero on the host itself. */
   clockOffset?: number
   className?: string
+  /** What happens at zero, where the number alone would not say. */
+  label?: string
 }
 
 /**
@@ -14,7 +16,7 @@ interface Props {
  * own clock skew, so every screen in the room agrees even though nothing is
  * synchronised tick by tick.
  */
-export function Countdown({ deadline, clockOffset = 0, className }: Props) {
+export function Countdown({ deadline, clockOffset = 0, className, label }: Props) {
   const [remaining, setRemaining] = useState(() => compute(deadline, clockOffset))
 
   useEffect(() => {
@@ -35,6 +37,7 @@ export function Countdown({ deadline, clockOffset = 0, className }: Props) {
     <span
       className={`countdown${urgent ? ' countdown--urgent' : ''}${className ? ` ${className}` : ''}`}
     >
+      {label && <span className="countdown__label">{label} </span>}
       {formatClock(seconds)}
     </span>
   )

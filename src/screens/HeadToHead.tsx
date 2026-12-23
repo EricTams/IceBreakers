@@ -19,13 +19,24 @@ export function HeadToHead({ view, matchup, clockOffset, actions }: Props) {
 
   if (view.phase === 'reading') {
     return youRead && matchup.answers ? (
-      <ReadAloud matchup={matchup} onRead={() => actions?.read(matchup.id)} />
+      <ReadAloud
+        matchup={matchup}
+        deadline={view.deadline}
+        clockOffset={clockOffset}
+        onRead={() => actions?.read(matchup.id)}
+      />
     ) : (
       <div className="screen screen--center">
         <Progress view={view} matchup={matchup} />
         <WordPair words={matchup.words} />
         <PlayerBadge player={reader} />
         <p className="tagline">is reading this one out. Listen up!</p>
+        <p className="muted">
+          {matchup.yourSide !== null
+            ? 'One of the answers is yours, so you won’t vote on this one.'
+            : 'You’ll vote as soon as it’s been read.'}
+        </p>
+        <Countdown label="Voting opens within" deadline={view.deadline} clockOffset={clockOffset} />
       </div>
     )
   }
@@ -35,7 +46,11 @@ export function HeadToHead({ view, matchup, clockOffset, actions }: Props) {
       <header className="row">
         <Progress view={view} matchup={matchup} />
         <div className="spacer" />
-        <Countdown deadline={view.deadline} clockOffset={clockOffset} />
+        <Countdown
+          label={view.phase === 'voting' ? 'Vote' : 'Moving on in'}
+          deadline={view.deadline}
+          clockOffset={clockOffset}
+        />
       </header>
 
       <WordPair words={matchup.words} />
@@ -45,6 +60,16 @@ export function HeadToHead({ view, matchup, clockOffset, actions }: Props) {
         <Answer side={0} view={view} matchup={matchup} actions={actions} />
         <Answer side={1} view={view} matchup={matchup} actions={actions} />
       </div>
+
+      {view.phase === 'voting' && view.waitingOn.length > 0 && (
+        <p className="muted duel__source">
+          Waiting for votes from{' '}
+          {view.players
+            .filter((player) => view.waitingOn.includes(player.id))
+            .map((player) => (player.id === view.you ? 'you' : player.name))
+            .join(', ')}
+        </p>
+      )}
 
       {matchup.reveal?.source && (
         <p className="muted duel__source">
@@ -65,7 +90,17 @@ function Progress({ view, matchup }: { view: RoomView; matchup: MatchupView }) {
   )
 }
 
-function ReadAloud({ matchup, onRead }: { matchup: MatchupView; onRead(): void }) {
+function ReadAloud({
+  matchup,
+  deadline,
+  clockOffset,
+  onRead,
+}: {
+  matchup: MatchupView
+  deadline: number | null
+  clockOffset: number
+  onRead(): void
+}) {
   return (
     <div className="screen screen--center">
       <p className="readout__cue">Read this out loud</p>
@@ -79,6 +114,8 @@ function ReadAloud({ matchup, onRead }: { matchup: MatchupView; onRead(): void }
       <button type="button" className="btn btn--wide readout__done" onClick={onRead}>
         I read it
       </button>
+      <p className="muted">Tap once you’ve read it, and voting opens for everyone.</p>
+      <Countdown label="Opens by itself in" deadline={deadline} clockOffset={clockOffset} />
     </div>
   )
 }
@@ -91,8 +128,12 @@ function hint(view: RoomView, matchup: MatchupView): string {
     return sides[0].voters.length > 0 ? 'It’s a tie!' : 'Nobody voted!'
   }
   if (view.you === null) return 'Vote on your phone!'
-  if (matchup.yourSide !== null) return 'You’re in this one. Look innocent.'
-  return matchup.yourVote === null ? 'Tap the best link.' : 'Tap the other to change your vote.'
+  if (matchup.yourSide !== null) {
+    return 'One of these is yours, so you can’t vote. You can still 👍 the other.'
+  }
+  return matchup.yourVote === null 
+    ? 'Tap the best answer to vote. 👍 anything you like for bonus points.'
+    : 'Vote in! Tap the other to change it.'
 }
 
 function Answer({

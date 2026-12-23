@@ -299,6 +299,12 @@ h3 {
   color: var(--accent-2);
 }
 
+.countdown__label {
+  font-size: 0.9rem;
+  font-weight: 400;
+  color: var(--text-dim);
+}
+
 .countdown--huge {
   font-size: clamp(2.5rem, 7vw, 5rem);
 }
@@ -823,6 +829,11 @@ h3 {
   text-align: center;
 }
 
+.writing__note {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
 .writing__missing {
   position: fixed;
   left: 50%;
@@ -983,7 +994,19 @@ h3 {
   filter: none;
 }
 
+/* Read from the sofa rather than from the hand. */
 @media (min-width: 900px) {
+  .screen .countdown:not(.countdown--huge) {
+    font-size: 2.6rem;
+  }
+
+  .countdown__label,
+  .eyebrow,
+  .duel__hint,
+  .duel__source {
+    font-size: 1.3rem;
+  }
+
   .duel > .pair {
     margin-top: auto;
   }

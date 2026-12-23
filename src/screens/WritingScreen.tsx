@@ -81,10 +81,15 @@ export function WritingScreen({ view, tasks, clockOffset, onAnswer }: Props) {
       </header>
 
       {task.kind === 'madlib' ? (
-        <h2 className="writing__prompt">{task.prompt}</h2>
+        <>
+          <h2 className="writing__prompt">{task.prompt}</h2>
+          <p className="muted writing__note">
+            Someone else will have to connect your answer to a random word.
+          </p>
+        </>
       ) : (
         <>
-          <p className="muted writing__ask">What connects…</p>
+          <p className="muted writing__ask">Write what connects…</p>
           <WordPair words={task.words} />
         </>
       )}
@@ -113,6 +118,7 @@ export function WritingScreen({ view, tasks, clockOffset, onAnswer }: Props) {
           {last ? 'Done' : 'Next'}
         </button>
       </div>
+      <p className="muted writing__note">If time runs out, whatever you’ve typed is sent.</p>
     </form>
   )
 }

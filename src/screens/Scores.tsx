@@ -13,7 +13,7 @@ export function RoundScoresScreen({ view, clockOffset }: { view: RoomView; clock
       <h1 className="headline">Scores</h1>
       <Standings view={view} />
       <p className="tagline">Next round, everything is worth {view.roundIndex + 2}×.</p>
-      <Countdown deadline={view.deadline} clockOffset={clockOffset} />
+      <Countdown label="Next round in" deadline={view.deadline} clockOffset={clockOffset} />
     </div>
   )
 }

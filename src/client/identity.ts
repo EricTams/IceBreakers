@@ -60,6 +60,16 @@ export function rejoinableRoom(identity: Identity, now = Date.now()): string | n
   return now - identity.lastRoomAt <= REJOIN_WINDOW_MS ? identity.lastRoom : null
 }
 
+/**
+ * Drops the room but keeps the player, for someone leaving on purpose: the
+ * front door stops offering the way back. The seat's credentials stay, so
+ * typing the code again still gets the same seat and score.
+ */
+export function forgetRoom(): void {
+  const identity = peekIdentity()
+  if (identity) saveIdentity({ ...identity, lastRoom: undefined, lastRoomAt: undefined })
+}
+
 function randomId(): string {
   return randomUUID()
 }

@@ -589,6 +589,19 @@ h3 {
   box-shadow: 0 4px 18px rgb(0 0 0 / 45%);
 }
 
+/* Over whatever screen the player was on, since the room may yet come back. */
+.unreachable {
+  position: fixed;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 46;
+  width: min(420px, calc(100vw - 32px));
+  border-color: var(--warn);
+  text-align: center;
+  box-shadow: 0 4px 18px rgb(0 0 0 / 45%);
+}
+
 /* ---------- host: start a new game ---------- */
 
 /*

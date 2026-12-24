@@ -1,6 +1,13 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
-import { type Identity, rejoinableRoom, shouldRejoinSilently } from './identity'
+import {
+  type Identity,
+  forgetRoom,
+  peekIdentity,
+  rejoinableRoom,
+  saveIdentity,
+  shouldRejoinSilently,
+} from './identity'
 
 const NOW = 1_700_000_000_000
 const MINUTE = 60 * 1000
@@ -60,5 +67,30 @@ describe('rejoinableRoom', () => {
   it('offers nothing without a room or a name to return as', () => {
     expect(rejoinableRoom(stored({ lastRoom: undefined }), NOW)).toBeNull()
     expect(rejoinableRoom(stored({ name: '' }), NOW)).toBeNull()
+  })
+})
+
+describe('forgetRoom', () => {
+  it('stops offering the room but keeps the player and their seat', () => {
+    const data = new Map<string, string>()
+    vi.stubGlobal('window', { location: { search: '' } })
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => data.get(key) ?? null,
+      setItem: (key: string, value: string) => void data.set(key, value),
+    })
+    const before = stored()
+    saveIdentity(before)
+
+    forgetRoom()
+
+    const after = peekIdentity()!
+    expect(rejoinableRoom(after, NOW)).toBeNull()
+    expect(shouldRejoinSilently(after, before.lastRoom!)).toBe(false)
+    expect(after).toMatchObject({
+      playerId: before.playerId,
+      secret: before.secret,
+      name: before.name,
+    })
+    vi.unstubAllGlobals()
   })
 })

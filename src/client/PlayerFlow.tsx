@@ -7,19 +7,62 @@ import { AVATARS, startingAvatar } from '../shared/avatars'
 import { MAX_NAME_LENGTH, MIN_PLAYERS_TO_START, sanitizeName } from '../shared/gameState'
 import { GameScreen } from '../screens/GameScreen'
 import { type Identity, shouldRejoinSilently } from './identity'
-import { useClientRoom } from './useClientRoom'
+import { type ClientRoom, useClientRoom } from './useClientRoom'
 
-export function PlayerFlow({
-  connect,
-  identity,
-  roomCode,
-}: {
-  connect: ConnectFn
+/**
+ * How long to be cut off before saying the room may be gone. Longer than the
+ * blip of a phone unlocking, which mends itself before anyone needs telling.
+ */
+const UNREACHABLE_AFTER_MS = 4000
+
+interface Props {
   identity: Identity
   /** Shown on the join form so a player can confirm they scanned the right code. */
   roomCode: string
-}) {
-  const room = useClientRoom(connect, identity, roomCode)
+  /** Absent for the player on the host device, whose room cannot go missing. */
+  onLeave?(): void
+}
+
+export function PlayerFlow({ connect, ...props }: Props & { connect: ConnectFn }) {
+  const room = useClientRoom(connect, props.identity, props.roomCode)
+  const cutOff = room.status === 'connecting' || room.status === 'reconnecting'
+
+  return (
+    <>
+      <PlayerScreens room={room} {...props} />
+      {props.onLeave && cutOff && (
+        <Unreachable roomCode={props.roomCode} onLeave={props.onLeave} />
+      )}
+    </>
+  )
+}
+
+/**
+ * The way out of a room that is not answering. The phone goes on retrying
+ * underneath, because the host may only be reloading, but it cannot tell that
+ * from a room that is over, so the choice is the player's.
+ */
+function Unreachable({ roomCode, onLeave }: { roomCode: string; onLeave(): void }) {
+  const [shown, setShown] = useState(false)
+
+  useEffect(() => {
+    const timer = setTimeout(() => setShown(true), UNREACHABLE_AFTER_MS)
+    return () => clearTimeout(timer)
+  }, [])
+
+  if (!shown) return null
+  return (
+    <div className="card stack unreachable" role="status">
+      <strong>Can’t reach room {roomCode}</strong>
+      <span className="muted">The host may have closed it. Still trying…</span>
+      <button type="button" className="btn btn--wide" onClick={onLeave}>
+        Leave room
+      </button>
+    </div>
+  )
+}
+
+function PlayerScreens({ room, identity, roomCode, onLeave }: Props & { room: ClientRoom }) {
   const [name, setName] = useState(identity.name)
   const [avatarId, setAvatarId] = useState(() => startingAvatar(identity.avatarId))
   const [submitted, setSubmitted] = useState(false)
@@ -61,6 +104,11 @@ export function PlayerFlow({
           <button className="btn" onClick={() => window.location.reload()}>
             Try again
           </button>
+          {onLeave && (
+            <button className="btn btn--ghost" onClick={onLeave}>
+              Leave room
+            </button>
+          )}
         </div>
       </div>
     )

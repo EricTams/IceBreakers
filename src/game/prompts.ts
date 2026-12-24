@@ -1,9 +1,9 @@
 /**
  * The blanks everyone fills in before round one.
  *
- * Each asks for a good or a bad version of a person, place or thing, and each
- * is worded so the natural answer is a noun: the answer is shown to other
- * players on its own later, without the question that produced it.
+ * Most ask for a good or a bad version of a person, place or thing, and a few
+ * want any word that fits. Either way the answer is shown to other players on
+ * its own later, without the question that produced it.
  */
 export const MADLIB_PROMPTS: readonly string[] = [
   // People
@@ -81,4 +81,63 @@ export const MADLIB_PROMPTS: readonly string[] = [
   'What’s a bad thing to yell in a library?',
   'What’s the worst superpower?',
   'What’s an underrated snack?',
+
+  // Finish the sentence
+  'What’s something smaller than a breadbox?',
+  'The world would be very different if ____ had developed intelligence instead of humans',
+  'When I was a kid, ____ was my favorite toy',
+  'My last meal would be ____',
+  '____ is the worst thing I ate as a kid',
+  'Supervillains would be way cooler if their secret base was in ____',
+  '____ would make a really bad dog toy',
+  'What does the most annoying kid in class always bring to school?',
+  'What’s the weirdest thing you’ve ever seen someone eat?',
+  'Your teacher wouldn’t like it if you crafted ____ at school',
+  'I would hate to see ____ right before I fall asleep',
+  'I would build my dream house in ____',
+  'I would hate to spend eternity in ____',
+  'I have developed a new phobia: ____',
+  'My new favorite ice cream flavor would be ____',
+  'Why do people never paint pictures of ____?',
+  'There should be an entire country reserved for ____',
+  'People should talk more about ____',
+  'The world would be a better place if people stopped listening to ____',
+  'New Lucky Charms shape: ____',
+  'A hidden talent people don’t know I have: ____',
+  'I may as well be allergic to ____',
+  '____ should never record a Christmas album',
+  '____ would make the best grandparent',
+  'If only ____ would start a line of scented candles',
+  '____ has the hairstyle of my dreams',
+  'I bet ____ would stink up an Uber',
+  'I’ve been having dreams about ____ for the past week',
+  'My therapist told me I need to have a more ____ attitude',
+  'All I want for Christmas is ____',
+  'For me, magenta is the color of this emotion: ____',
+  'Nothing makes me happier than ____',
+  'Oops, I ran over ____',
+  'I wish I hadn’t hit ____ with my car',
+  'Stop, it’s a ____!',
+  'It’s a bird! It’s a plane! It’s ____!',
+  'Nothing pairs better with peanut butter than ____',
+  'It’s a piece of ____',
+  'My aunt who doesn’t swear says “____” instead',
+  'I wish I could sleep through ____',
+  'Eat, ____, Love',
+  'I wish they would add ____ to Disneyland',
+  'They should make a movie about ____',
+  '____ off, you asshole!',
+  '____ makes me feel sick',
+  'If you see a ____, make yourself big and scary',
+  'Make America ____ again',
+  '____ would make a good setting for a rom-com',
+  'It’s a ____ Christmas',
+  'I’d pay a dollar to never hear ____ again',
+  'I wish I’d never seen ____ live',
+  'Scientists need to research ____',
+  'I wish doctors could find a cure for ____',
+  'Best dog name: ____',
+  'She’s the most beautiful ____ in the world',
+  'The longer I don’t have to hear about ____, the better',
+  'Grandma’s secret pie spice: ____',
 ]

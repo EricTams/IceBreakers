@@ -101,7 +101,7 @@ export function WritingScreen({ view, tasks, clockOffset, onAnswer }: Props) {
         value={draft}
         onChange={(event) => setDrafts({ ...drafts, [task.id]: event.target.value })}
         maxLength={task.kind === 'madlib' ? MAX_MADLIB_LENGTH : MAX_ANSWER_LENGTH}
-        placeholder={task.kind === 'madlib' ? 'A person, place or thing' : 'A word or short phrase'}
+        placeholder="A word or short phrase"
         aria-label="Your answer"
         autoComplete="off"
         autoFocus

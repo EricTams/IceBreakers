@@ -1,4 +1,4 @@
-import { getAvatar } from '../shared/avatars'
+import { PlayerBadge } from '../shared/PlayerBadge'
 import {
   MAX_PLAYERS,
   MIN_PLAYERS_TO_START,
@@ -90,13 +90,9 @@ export function JoinPanel({ roomCode, compact }: { roomCode: string; compact?: b
 }
 
 function PlayerChip({ player }: { player: PublicPlayer }) {
-  const avatar = getAvatar(player.avatarId)
   return (
     <li className="playerchip" style={{ opacity: player.connected ? 1 : 0.45 }}>
-      <span className="playerchip__avatar" style={{ background: avatar.color }}>
-        {avatar.glyph}
-      </span>
-      <span className="playerchip__name">{player.name}</span>
+      <PlayerBadge player={player} scale={2} stacked />
       {player.isLeader && <span className="playerchip__tag">HOST</span>}
       {!player.connected && <span className="playerchip__tag playerchip__tag--dim">AWAY</span>}
     </li>

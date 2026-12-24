@@ -212,42 +212,19 @@ h3 {
 }
 
 .playerchip {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  position: relative;
+  padding: 12px;
   background: var(--bg-raised);
   border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 8px 16px 8px 8px;
+  border-radius: var(--radius);
   font-size: 1.25rem;
-  font-weight: 700;
   transition: opacity 0.2s ease;
 }
 
-.playerchip__avatar {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-size: 1.5rem;
-  flex: none;
-}
-
-.playerchip__avatar--big {
-  width: 96px;
-  height: 96px;
-  font-size: 3rem;
-}
-
-.playerchip__name {
-  max-width: 12ch;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .playerchip__tag {
+  position: absolute;
+  top: -8px;
+  right: -6px;
   font-size: 0.7rem;
   letter-spacing: 0.1em;
   font-weight: 800;
@@ -265,19 +242,18 @@ h3 {
 
 .avatargrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+  grid-template-columns: repeat(4, 1fr);
   gap: 10px;
 }
 
 .avatarbtn {
-  aspect-ratio: 1;
   border-radius: 16px;
-  border: 3px solid transparent;
-  font-size: 2rem;
+  border: 3px solid var(--line);
+  background: var(--bg-raised);
   cursor: pointer;
   display: grid;
   place-items: center;
-  padding: 0;
+  padding: 10px 0;
   transition: transform 0.08s ease, border-color 0.12s ease;
 }
 
@@ -375,7 +351,6 @@ h3 {
 .hostplay {
   display: flex;
   flex-direction: column;
-  height: 100%;
   min-height: 100%;
 }
 
@@ -396,8 +371,9 @@ h3 {
   border-bottom: 1px solid var(--line);
 }
 
+/* Never shrinks below what is in it, or a full lobby slides under the QR. */
 .hostplay > .screen {
-  flex: 1;
+  flex: 1 0 auto;
   min-height: 0;
 }
 
@@ -796,21 +772,56 @@ h3 {
   gap: 10px 18px;
 }
 
+.avatar {
+  /* Whole multiples only, or the pixels come out uneven. */
+  width: calc(48px * var(--scale));
+  height: calc(52px * var(--scale));
+  image-rendering: pixelated;
+  flex: none;
+}
+
+@media (min-width: 900px) {
+  .avatar {
+    width: calc(48px * (var(--scale) + 1));
+    height: calc(52px * (var(--scale) + 1));
+  }
+}
+
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  flex: none;
   font-weight: 700;
 }
 
-.badge__avatar {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-size: 1.1rem;
-  flex: none;
+.badge--stacked {
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Names are capped at twelve characters, so they always fit on a line. */
+.badge__name {
+  white-space: nowrap;
+}
+
+@media (min-width: 900px) {
+  .badge__name,
+  .answer__points {
+    font-size: 1.3rem;
+  }
+
+  /* A full room's reveal only just fits, so its lesser faces stay small. */
+  .duel__origin .avatar,
+  .answer__voters .avatar {
+    width: 48px;
+    height: 52px;
+  }
+
+  .duel__origin .badge__name,
+  .answer__voters .badge__name {
+    font-size: 0.9rem;
+  }
 }
 
 .writing {
@@ -1033,6 +1044,30 @@ h3 {
   }
 }
 
+.answer--revealed .answer__text {
+  min-height: 0;
+}
+
+.answer__voters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 14px;
+}
+
+.duel__waiting,
+.duel__origin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 14px;
+}
+
+.duel__waiting {
+  flex-direction: column;
+}
+
 /* ---------- standings ---------- */
 
 .standings {
@@ -1050,9 +1085,9 @@ h3 {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px 16px;
+  padding: 6px 16px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius);
   background: var(--bg-raised);
 }
 

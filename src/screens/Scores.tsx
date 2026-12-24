@@ -1,8 +1,8 @@
-import { getAvatar } from '../shared/avatars'
+import { AvatarImage } from '../shared/AvatarImage'
 import { Countdown } from '../shared/Countdown'
 import type { PublicPlayer } from '../shared/gameState'
 import type { RoomView } from '../shared/view'
-import { PlayerBadge } from './PlayerBadge'
+import { PlayerBadge } from '../shared/PlayerBadge'
 
 export function RoundScoresScreen({ view, clockOffset }: { view: RoomView; clockOffset: number }) {
   return (
@@ -35,18 +35,9 @@ export function FinalScreen({
         {champions.length === 1 ? `${champions[0]!.name} wins!` : 'It’s a tie!'}
       </h1>
       <div className="podium">
-        {champions.map((player) => {
-          const avatar = getAvatar(player.avatarId)
-          return (
-            <span
-              key={player.id}
-              className="playerchip__avatar playerchip__avatar--big"
-              style={{ background: avatar.color }}
-            >
-              {avatar.glyph}
-            </span>
-          )
-        })}
+        {champions.map((player) => (
+          <AvatarImage key={player.id} avatarId={player.avatarId} scale={champions.length > 2 ? 2 : 3} />
+        ))}
       </div>
       <Standings view={view} />
       {view.canRestart ? (

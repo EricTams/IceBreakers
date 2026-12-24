@@ -1,6 +1,6 @@
 import { Countdown } from '../shared/Countdown'
 import type { RoomView } from '../shared/view'
-import { PlayerBadge } from './PlayerBadge'
+import { PlayerBadge } from '../shared/PlayerBadge'
 
 /** Heads-down time: on the shared screen, or on a phone that has finished. */
 export function WaitingScreen({ view, clockOffset }: { view: RoomView; clockOffset: number }) {
@@ -33,7 +33,7 @@ export function WaitingScreen({ view, clockOffset }: { view: RoomView; clockOffs
           <p className="muted">Still writing</p>
           <div className="badges">
             {waiting.map((player) => (
-              <PlayerBadge key={player.id} player={player} />
+              <PlayerBadge key={player.id} player={player} scale={2} stacked />
             ))}
           </div>
         </>

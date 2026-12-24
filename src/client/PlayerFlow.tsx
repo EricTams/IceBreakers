@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 
 import type { ConnectFn } from '../net/transport'
-import { AVATARS, getAvatar } from '../shared/avatars'
+import { AvatarImage } from '../shared/AvatarImage'
+import { PlayerBadge } from '../shared/PlayerBadge'
+import { AVATARS, startingAvatar } from '../shared/avatars'
 import { MAX_NAME_LENGTH, MIN_PLAYERS_TO_START, sanitizeName } from '../shared/gameState'
 import { GameScreen } from '../screens/GameScreen'
 import { type Identity, shouldRejoinSilently } from './identity'
@@ -19,7 +21,7 @@ export function PlayerFlow({
 }) {
   const room = useClientRoom(connect, identity, roomCode)
   const [name, setName] = useState(identity.name)
-  const [avatarId, setAvatarId] = useState(identity.avatarId || AVATARS[0]!.id)
+  const [avatarId, setAvatarId] = useState(() => startingAvatar(identity.avatarId))
   const [submitted, setSubmitted] = useState(false)
 
   /*
@@ -65,7 +67,6 @@ export function PlayerFlow({
   }
 
   if (!inLobby && !choosing) {
-    const previous = getAvatar(avatarId)
     return (
       <div className="screen screen--center">
         <div className="stack" style={{ alignItems: 'center', width: '100%', maxWidth: 380 }}>
@@ -76,12 +77,7 @@ export function PlayerFlow({
             Room <strong>{roomCode}</strong>
           </p>
 
-          <span
-            className="playerchip__avatar playerchip__avatar--big"
-            style={{ background: previous.color }}
-          >
-            {previous.glyph}
-          </span>
+          <AvatarImage avatarId={avatarId} scale={3} />
           <h2>{identity.name}</h2>
           <p className="muted">You played as this last time.</p>
 
@@ -146,12 +142,11 @@ export function PlayerFlow({
                 key={avatar.id}
                 type="button"
                 className={`avatarbtn${avatar.id === avatarId ? ' avatarbtn--on' : ''}`}
-                style={{ background: avatar.color }}
                 onClick={() => setAvatarId(avatar.id)}
                 aria-label={avatar.id}
                 aria-pressed={avatar.id === avatarId}
               >
-                {avatar.glyph}
+                <AvatarImage avatarId={avatar.id} />
               </button>
             ))}
           </div>
@@ -187,7 +182,7 @@ export function PlayerFlow({
             onClick={() => {
               // Put back what is actually in play, so leaving changes them not.
               setName(me?.name ?? identity.name)
-              setAvatarId(me?.avatarId || identity.avatarId || AVATARS[0]!.id)
+              setAvatarId(startingAvatar(me?.avatarId ?? identity.avatarId))
               setEditing(false)
             }}
           >
@@ -200,7 +195,6 @@ export function PlayerFlow({
 
   const connected = view!.players.filter((p) => p.connected).length
   const needed = MIN_PLAYERS_TO_START - connected
-  const avatar = getAvatar(me!.avatarId)
 
   if (view!.phase !== 'lobby') {
     return (
@@ -218,16 +212,18 @@ export function PlayerFlow({
   return (
     <div className="screen screen--center">
       <div className="stack" style={{ alignItems: 'center', width: '100%', maxWidth: 380 }}>
-        <span
-          className="playerchip__avatar playerchip__avatar--big"
-          style={{ background: avatar.color }}
-        >
-          {avatar.glyph}
-        </span>
+        <AvatarImage avatarId={me!.avatarId} scale={2} />
         <h2>{me!.name}</h2>
         <p className="muted">
           You’re in. {connected} player{connected === 1 ? '' : 's'} here.
         </p>
+        <div className="badges">
+          {view!.players
+            .filter((player) => player.connected && player.id !== view!.you)
+            .map((player) => (
+              <PlayerBadge key={player.id} player={player} stacked />
+            ))}
+        </div>
 
         <button
           type="button"
@@ -236,7 +232,7 @@ export function PlayerFlow({
             // Open on what is actually in play rather than whatever was
             // loaded at startup, which may be a name since changed.
             setName(me!.name)
-            setAvatarId(me!.avatarId || AVATARS[0]!.id)
+            setAvatarId(startingAvatar(me!.avatarId))
             setEditing(true)
           }}
         >

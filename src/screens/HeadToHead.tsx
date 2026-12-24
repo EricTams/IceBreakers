@@ -1,8 +1,9 @@
+import { AvatarImage } from '../shared/AvatarImage'
 import { Countdown } from '../shared/Countdown'
-import type { Side } from '../shared/gameState'
+import type { PublicPlayer, Side } from '../shared/gameState'
 import type { MatchupView, RoomView } from '../shared/view'
 import type { PlayerActions } from './GameScreen'
-import { PlayerBadge } from './PlayerBadge'
+import { PlayerBadge } from '../shared/PlayerBadge'
 import { WordPair } from './WritingScreen'
 
 interface Props {
@@ -20,6 +21,7 @@ export function HeadToHead({ view, matchup, clockOffset, actions }: Props) {
   if (view.phase === 'reading') {
     return youRead && matchup.answers ? (
       <ReadAloud
+        reader={reader}
         matchup={matchup}
         deadline={view.deadline}
         clockOffset={clockOffset}
@@ -28,11 +30,13 @@ export function HeadToHead({ view, matchup, clockOffset, actions }: Props) {
     ) : (
       <div className="screen screen--center">
         <Progress view={view} matchup={matchup} />
+        <AvatarImage avatarId={reader?.avatarId ?? ''} scale={3} />
+        <h1 className="headline reader">{reader?.name ?? 'Someone'}, read it out loud!</h1>
         <WordPair words={matchup.words} />
-        <PlayerBadge player={reader} />
-        <p className="tagline">is reading this one out. Listen up!</p>
         <p className="muted">
-          {matchup.yourSide !== null
+          {view.you === null
+            ? 'Listen up! Voting opens on your phones once it’s been read.'
+            : matchup.yourSide !== null
             ? 'One of the answers is yours, so you won’t vote on this one.'
             : 'You’ll vote as soon as it’s been read.'}
         </p>
@@ -62,21 +66,33 @@ export function HeadToHead({ view, matchup, clockOffset, actions }: Props) {
       </div>
 
       {view.phase === 'voting' && view.waitingOn.length > 0 && (
-        <p className="muted duel__source">
-          Waiting for votes from{' '}
-          {view.players
-            .filter((player) => view.waitingOn.includes(player.id))
-            .map((player) => (player.id === view.you ? 'you' : player.name))
-            .join(', ')}
-        </p>
+        <div className="duel__waiting">
+          <p className="muted duel__source">Still to vote</p>
+          <div className="badges">
+            {view.players
+              .filter((player) => view.waitingOn.includes(player.id))
+              .map((player) => (
+                <PlayerBadge
+                  key={player.id}
+                  player={player}
+                  stacked
+                  {...(player.id === view.you ? { label: 'You' } : {})}
+                />
+              ))}
+          </div>
+        </div>
       )}
 
       {matchup.reveal?.source && (
-        <p className="muted duel__source">
-          “{matchup.words[1]}” was{' '}
-          {view.players.find((p) => p.id === matchup.reveal!.source!.playerId)?.name ?? 'someone'}
-          ’s answer to: {matchup.reveal.source.prompt}
-        </p>
+        <div className="duel__origin">
+          <PlayerBadge
+            player={view.players.find((p) => p.id === matchup.reveal!.source!.playerId)}
+            stacked
+          />
+          <p className="muted duel__source">
+            wrote “{matchup.words[1]}” for: {matchup.reveal.source.prompt}
+          </p>
+        </div>
       )}
     </div>
   )
@@ -91,11 +107,13 @@ function Progress({ view, matchup }: { view: RoomView; matchup: MatchupView }) {
 }
 
 function ReadAloud({
+  reader,
   matchup,
   deadline,
   clockOffset,
   onRead,
 }: {
+  reader: PublicPlayer | undefined
   matchup: MatchupView
   deadline: number | null
   clockOffset: number
@@ -103,6 +121,7 @@ function ReadAloud({
 }) {
   return (
     <div className="screen screen--center">
+      <AvatarImage avatarId={reader?.avatarId ?? ''} scale={2} />
       <p className="readout__cue">Read this out loud</p>
       <p className="readout">
         What connects <strong>{matchup.words[0]}</strong> and <strong>{matchup.words[1]}</strong>?
@@ -152,7 +171,7 @@ function Answer({
   const yours = matchup.yourSide === side
   const picked = matchup.yourVote === side
   const thumbed = matchup.yourThumbs.includes(side)
-  const nameOf = (id: string): string => view.players.find((p) => p.id === id)?.name ?? 'Someone'
+  const playerOf = (id: string) => view.players.find((p) => p.id === id)
 
   if (view.phase === 'voting') {
     // The whole card is the vote. Nothing inside it can be pressed for
@@ -175,6 +194,7 @@ function Answer({
 
   const classes = [
     'answer',
+    reveal ? 'answer--revealed' : '',
     picked && !reveal ? 'answer--picked' : '',
     reveal?.won ? 'answer--won' : '',
     // Neither lost a tie, so neither is dimmed.
@@ -187,12 +207,17 @@ function Answer({
 
       {reveal && (
         <div className="answer__result">
-          <PlayerBadge player={view.players.find((p) => p.id === reveal.playerId)} />
+          <PlayerBadge player={playerOf(reveal.playerId)} scale={2} />
           <strong className="answer__points">+{reveal.points}</strong>
-          {reveal.voters.length > 0 && (
-            <span className="muted">Votes: {reveal.voters.map(nameOf).join(', ')}</span>
-          )}
           {reveal.thumbs > 0 && <span>👍 {reveal.thumbs}</span>}
+        </div>
+      )}
+      {reveal && reveal.voters.length > 0 && (
+        <div className="answer__voters">
+          <span className="muted">Voted for by</span>
+          {reveal.voters.map((id) => (
+            <PlayerBadge key={id} player={playerOf(id)} stacked />
+          ))}
         </div>
       )}
 

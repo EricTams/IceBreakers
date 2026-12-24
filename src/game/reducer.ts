@@ -294,18 +294,26 @@ function vote(state: RoomState, event: Extract<GameEvent, { type: 'VOTE' }>): Re
   if (sideOf(matchup, event.playerId) !== null) {
     return refuse(state, 'You cannot vote in your own head-to-head.')
   }
+  // The buttons go once a vote is in, so a second is only ever a double tap.
+  if (event.playerId in matchup.votes) return refuse(state, 'Your vote is already in.')
   const votes = { ...matchup.votes, [event.playerId]: event.side }
   return { state: advanceIfDue(withMatchup(state, { ...matchup, votes }), event.now) }
 }
 
-/** Open to everyone, the opponent included, until the points are banked. */
+/**
+ * Applause, during the reveal only: next to an open vote it gets mistaken for
+ * one. For anyone, the opponent included, but not on top of their own vote.
+ */
 function thumb(state: RoomState, event: Extract<GameEvent, { type: 'THUMB' }>): ReduceResult {
   const matchup = currentMatchup(state)
-  if ((state.phase !== 'voting' && state.phase !== 'reveal') || matchup?.id !== event.matchupId) {
-    return refuse(state, 'That one is over.')
+  if (state.phase !== 'reveal' || matchup?.id !== event.matchupId) {
+    return refuse(state, 'You can only do that during the results.')
   }
   if (sideOf(matchup, event.playerId) === event.side) {
     return refuse(state, 'You cannot thumbs-up your own.')
+  }
+  if (matchup.votes[event.playerId] === event.side) {
+    return refuse(state, 'You already voted for that one.')
   }
   if (matchup.entries[event.side].text === null) return refuse(state, 'There is nothing there.')
 

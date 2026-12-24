@@ -949,21 +949,38 @@ h3 {
   opacity: 0.75;
 }
 
-.answer__vote {
+.answer--votable {
   appearance: none;
-  border: none;
-  background: none;
+  width: 100%;
+  border-color: var(--accent);
   color: var(--text);
   font: inherit;
-  font-size: clamp(1.3rem, 4vw, 2.4rem);
-  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.08s ease;
+}
+
+.answer--votable:active {
+  transform: scale(0.97);
+}
+
+.answer__text {
+  display: grid;
+  place-items: center;
   width: 100%;
   min-height: 84px;
+  text-align: center;
+  font-size: clamp(1.3rem, 4vw, 2.4rem);
+  font-weight: 800;
   overflow-wrap: anywhere;
 }
 
-.answer__vote:not(:disabled) {
-  cursor: pointer;
+.answer__cta {
+  width: 100%;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #230d04;
+  font-weight: 700;
 }
 
 .answer__result {
@@ -983,15 +1000,15 @@ h3 {
   min-height: 48px;
   border: 2px solid var(--line);
   border-radius: 999px;
+  padding: 0 18px;
   background: var(--bg-sunken);
-  font-size: 1.3rem;
+  color: var(--text);
+  font: inherit;
   cursor: pointer;
-  filter: grayscale(1);
 }
 
 .thumb--on {
   border-color: var(--warn);
-  filter: none;
 }
 
 /* Read from the sofa rather than from the hand. */

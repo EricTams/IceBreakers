@@ -211,8 +211,27 @@ describe('a head-to-head', () => {
     ).toBeDefined()
   })
 
-  it('takes a thumb from the opponent but not the author, and takes it back', () => {
+  it('keeps the first vote when a button is tapped twice', () => {
     let state = readIt(reading())
+    const { id, readerId } = currentMatchup(state)!
+    const vote = { type: 'VOTE', playerId: readerId!, matchupId: id, now: T0 } as const
+    state = ok(state, { ...vote, side: 0 })
+    expect(reduce(state, { ...vote, side: 1 }).rejection).toBeDefined()
+    expect(currentMatchup(state)!.votes[readerId!]).toBe(0)
+  })
+
+  it('has no thumbs while voting is open, nor on an answer you voted for', () => {
+    let state = readIt(reading())
+    const { id, readerId } = currentMatchup(state)!
+    const thumb = { type: 'THUMB', playerId: readerId!, matchupId: id, on: true } as const
+    expect(reduce(state, { ...thumb, side: 1 }).rejection).toBeDefined()
+    state = everyoneVotes(state, 0)
+    expect(reduce(state, { ...thumb, side: 0 }).rejection).toBeDefined()
+    expect(reduce(state, { ...thumb, side: 1 }).rejection).toBeUndefined()
+  })
+
+  it('takes a thumb from the opponent but not the author, and takes it back', () => {
+    let state = everyoneVotes(readIt(reading()), 1)
     const { id, entries } = currentMatchup(state)!
     const thumb = { type: 'THUMB', matchupId: id, side: 0 } as const
     expect(reduce(state, { ...thumb, playerId: entries[0].playerId, on: true }).rejection).toBeDefined()
@@ -226,8 +245,8 @@ describe('a head-to-head', () => {
 
   it('banks votes, bonus and a thumb given during the reveal', () => {
     let state = everyoneVotes(readIt(reading()), 0)
-    const { id, entries, readerId } = currentMatchup(state)!
-    state = ok(state, { type: 'THUMB', playerId: readerId!, matchupId: id, side: 0, on: true })
+    const { id, entries } = currentMatchup(state)!
+    state = ok(state, { type: 'THUMB', playerId: entries[1].playerId, matchupId: id, side: 0, on: true })
     state = expire(state)
     const score = (who: string) => state.players.find((p) => p.id === who)!.score
     expect(score(entries[0].playerId)).toBe(2 * 100 + 50 + 25)

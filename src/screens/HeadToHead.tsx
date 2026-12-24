@@ -129,11 +129,11 @@ function hint(view: RoomView, matchup: MatchupView): string {
   }
   if (view.you === null) return 'Vote on your phone!'
   if (matchup.yourSide !== null) {
-    return 'One of these is yours, so you can’t vote. You can still 👍 the other.'
+    return 'One of these is yours, so you don’t vote on this one.'
   }
   return matchup.yourVote === null 
-    ? 'Tap the best answer to vote. 👍 anything you like for bonus points.'
-    : 'Vote in! Tap the other to change it.'
+    ? 'Tap the best answer to vote.'
+    : 'Your vote is in!'
 }
 
 function Answer({
@@ -150,14 +150,32 @@ function Answer({
   const text = matchup.answers?.[side] ?? null
   const reveal = matchup.reveal?.sides[side]
   const yours = matchup.yourSide === side
-  const canVote =
-    actions !== undefined && view.phase === 'voting' && matchup.yourSide === null && text !== null
+  const picked = matchup.yourVote === side
   const thumbed = matchup.yourThumbs.includes(side)
   const nameOf = (id: string): string => view.players.find((p) => p.id === id)?.name ?? 'Someone'
 
+  if (view.phase === 'voting') {
+    // The whole card is the vote. Nothing inside it can be pressed for
+    // anything else, so there is no wrong place to tap.
+    if (actions && matchup.yourSide === null && matchup.yourVote === null) {
+      return (
+        <button
+          type="button"
+          className="answer answer--votable"
+          onClick={() => actions.vote(matchup.id, side)}
+        >
+          <span className="answer__text">{text}</span>
+          <span className="answer__cta">👍 Vote for this</span>
+        </button>
+      )
+    }
+    // Voted: only the pick is left, and nothing to press.
+    if (matchup.yourVote !== null && !picked) return null
+  }
+
   const classes = [
     'answer',
-    matchup.yourVote === side ? 'answer--picked' : '',
+    picked && !reveal ? 'answer--picked' : '',
     reveal?.won ? 'answer--won' : '',
     // Neither lost a tie, so neither is dimmed.
     matchup.reveal?.sides[side === 0 ? 1 : 0].won ? 'answer--lost' : '',
@@ -165,15 +183,7 @@ function Answer({
 
   return (
     <div className={classes.filter(Boolean).join(' ')}>
-      <button
-        type="button"
-        className="answer__vote"
-        disabled={!canVote}
-        aria-pressed={matchup.yourVote === side}
-        onClick={() => actions?.vote(matchup.id, side)}
-      >
-        {text ?? <span className="muted">(no answer)</span>}
-      </button>
+      <span className="answer__text">{text ?? <span className="muted">(no answer)</span>}</span>
 
       {reveal && (
         <div className="answer__result">
@@ -187,16 +197,17 @@ function Answer({
       )}
 
       {yours && !reveal && <span className="muted">This one is yours</span>}
+      {picked && !reveal && <span className="muted">Your vote</span>}
 
-      {actions && !yours && text !== null && (
+      {/* Only for an answer this player has not already backed with a vote. */}
+      {actions && reveal && !yours && !picked && text !== null && (
         <button
           type="button"
           className={`thumb${thumbed ? ' thumb--on' : ''}`}
           aria-pressed={thumbed}
-          aria-label="Thumbs up"
           onClick={() => actions.thumb(matchup.id, side, !thumbed)}
         >
-          👍
+          {thumbed ? '👍 Liked' : '👍 I liked this too'}
         </button>
       )}
     </div>

@@ -15,9 +15,11 @@ phone, and each round you get two words and have to say what connects them.
 4. **Link two words.** Each round everyone gets two pairs, one word from our list
    and one from somebody's blanks. Never your own.
 5. **Head to head.** Two players had each pair. Whoever wrote the madlib reads
-   both answers out loud and taps **I read it**; then everyone else votes.
+   both answers out loud and taps **I read it**; then everyone else taps the
+   answer they like best. One tap, and it is final.
 6. **Reveal.** Who wrote what, who voted for it, and where the word came from.
-   Anyone can thumbs-up an answer that is not theirs.
+   Anyone can thumbs-up an answer that is not theirs and that they did not vote
+   for.
 7. Three rounds, then the final scores.
 
 | | Round 1 | Round 2 | Round 3 |

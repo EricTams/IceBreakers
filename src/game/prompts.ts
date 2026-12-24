@@ -140,4 +140,63 @@ export const MADLIB_PROMPTS: readonly string[] = [
   'She’s the most beautiful ____ in the world',
   'The longer I don’t have to hear about ____, the better',
   'Grandma’s secret pie spice: ____',
+
+  // Animals
+  '____ would be terrifying if it were ten times bigger',
+  'What animal would be the rudest if it could talk?',
+  'I’d love to ride ____ into battle',
+  'What’s the cutest baby animal?',
+  'What animal would make a great lawyer?',
+  'The animal most likely to commit tax fraud: ____',
+  'Which animal is secretly running the world?',
+
+  // Jobs
+  'I’d never go on a date with a ____',
+  'The worst job to do hungover: ____',
+  'What job deserves a huge raise?',
+  'What job would be the most fun for exactly one day?',
+  'Little kids would make surprisingly good ____',
+  'What job will robots never be able to do?',
+  'In another life, I was definitely a ____',
+
+  // Feelings and life
+  'What’s the pettiest reason to end a friendship?',
+  'My biggest regret is ____',
+  'What’s the best feeling in the world?',
+  'The secret to a happy life is ____',
+  'The hardest thing to explain to a five-year-old: ____',
+  'What’s something everyone pretends to understand?',
+
+  // Sounds, sayings and names
+  'The worst thing to say on a first date: ____',
+  'The worst thing to hear from your pilot: ____',
+  'What’s the most relaxing sound in the world?',
+  'What’s the best compliment you could get?',
+  'A great name for a boat: ____',
+  'What should it say on your tombstone?',
+
+  // Activities and events
+  'The worst thing to do in an elevator: ____',
+  'The best way to spend a snow day: ____',
+  '____ should be an Olympic sport',
+  'What’s something everyone does but nobody admits to?',
+
+  // Describing words
+  'Nobody wants to be called ____',
+  'Never trust a ____ stranger',
+  'The best kind of hug is a ____ one',
+  'Three words that describe me: smart, funny and ____',
+  'My last vacation was absolutely ____',
+
+  // Movies, music and clothes
+  'A movie nobody should watch with their parents: ____',
+  'The worst song for a first dance: ____',
+  'Never wear ____ to a job interview',
+  'What fashion trend should never come back?',
+  'What movie could you watch a hundred times?',
+  'What song always gets people dancing?',
+  'What TV show would you want to live in?',
+  'I feel unstoppable when I’m wearing ____',
+  'What book has everyone lied about reading?',
+  'What would your theme song be?',
 ]

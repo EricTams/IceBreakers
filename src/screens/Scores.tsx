@@ -36,7 +36,12 @@ export function FinalScreen({
       </h1>
       <div className="podium">
         {champions.map((player) => (
-          <AvatarImage key={player.id} avatarId={player.avatarId} scale={champions.length > 2 ? 2 : 3} />
+          <AvatarImage
+            key={player.id}
+            avatarId={player.avatarId}
+            scale={champions.length > 2 ? 2 : 3}
+            crowned={best > 0}
+          />
         ))}
       </div>
       <Standings view={view} />

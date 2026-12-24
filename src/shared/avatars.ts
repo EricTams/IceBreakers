@@ -1,16 +1,24 @@
 import bucket from '../assets/avatars/bucket.png'
+import candy from '../assets/avatars/candy.png'
+import cat from '../assets/avatars/cat.png'
 import circle from '../assets/avatars/circle.png'
+import cross from '../assets/avatars/cross.png'
+import daisy from '../assets/avatars/daisy.png'
+import diamond from '../assets/avatars/diamond.png'
 import flower from '../assets/avatars/flower.png'
 import heart from '../assets/avatars/heart.png'
+import octagon from '../assets/avatars/octagon.png'
+import plus from '../assets/avatars/plus.png'
 import splat from '../assets/avatars/splat.png'
 import square from '../assets/avatars/square.png'
 import star from '../assets/avatars/star.png'
+import thumb from '../assets/avatars/thumb.png'
 import triangle from '../assets/avatars/triangle.png'
 import type { Shade } from './doodle'
 
 /**
- * Pixel art, 48×52, one for each seat in a full room: no two players share one,
- * so there must never be fewer than MAX_PLAYERS. Small enough that the build
+ * Pixel art, 48×52. No two players share one, so there must never be fewer than
+ * MAX_PLAYERS. Small enough that the build
  * inlines them, so a face never pops in late.
  */
 export interface Avatar {
@@ -21,17 +29,31 @@ export interface Avatar {
    * much the same hue, kept clear of everyone else's.
    */
   colors: [string, string]
+  /**
+   * Where the winner's crown sits, in the icon's own pixels: its left edge,
+   * the row its bottom edge comes down to, and how many degrees it leans to
+   * the right about the middle of that edge. See #/crowns for how they look.
+   */
+  crown: [left: number, base: number, tilt: number]
 }
 
 export const AVATARS: Avatar[] = [
-  { id: 'circle', src: circle, colors: ['#55aaff', '#0055ff'] },
-  { id: 'triangle', src: triangle, colors: ['#ff0055', '#990033'] },
-  { id: 'square', src: square, colors: ['#00aa55', '#006d3c'] },
-  { id: 'star', src: star, colors: ['#ffff55', '#c9a01e'] },
-  { id: 'bucket', src: bucket, colors: ['#ff5555', '#a83a2a'] },
-  { id: 'heart', src: heart, colors: ['#ffaaff', '#cc44cc'] },
-  { id: 'flower', src: flower, colors: ['#00ffaa', '#00a59b'] },
-  { id: 'splat', src: splat, colors: ['#5555aa', '#3f35a0'] },
+  { id: 'circle', src: circle, colors: ['#55aaff', '#0055ff'], crown: [20, 7, 18] },
+  { id: 'triangle', src: triangle, colors: ['#ff0055', '#990033'], crown: [12, 13, -14] },
+  { id: 'square', src: square, colors: ['#00aa55', '#005a3c'], crown: [24, 7, 20] },
+  { id: 'star', src: star, colors: ['#ffff55', '#ca9a1e'], crown: [14, 12, 14] },
+  { id: 'bucket', src: bucket, colors: ['#ff5555', '#a83a2a'], crown: [7, 7, -16] },
+  { id: 'heart', src: heart, colors: ['#ffaaff', '#cc44cc'], crown: [25, 10, 20] },
+  { id: 'flower', src: flower, colors: ['#00ffaa', '#00bf80'], crown: [11, 9, -15] },
+  { id: 'splat', src: splat, colors: ['#5555aa', '#2c2670'], crown: [13, 16, 12] },
+  { id: 'octagon', src: octagon, colors: ['#ff5500', '#741700'], crown: [19, 7, 18] },
+  { id: 'plus', src: plus, colors: ['#ff55aa', '#aa0077'], crown: [11, 8, -18] },
+  { id: 'cat', src: cat, colors: ['#00aaaa', '#005566'], crown: [14, 19, 14] },
+  { id: 'daisy', src: daisy, colors: ['#ffffff', '#555555'], crown: [15, 8, 16] },
+  { id: 'thumb', src: thumb, colors: ['#55ffff', '#3096cb'], crown: [11, 7, -16] },
+  { id: 'candy', src: candy, colors: ['#ff0000', '#500000'], crown: [16, 18, 16] },
+  { id: 'diamond', src: diamond, colors: ['#ffaaaa', '#aa5555'], crown: [11, 9, -14] },
+  { id: 'cross', src: cross, colors: ['#aaaa00', '#555500'], crown: [14, 18, 14] },
 ]
 
 export function getAvatar(id: string): Avatar {

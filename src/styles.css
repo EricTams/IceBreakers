@@ -243,7 +243,13 @@ h3 {
 .avatargrid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
+  gap: 6px;
+}
+
+@media (min-width: 600px) {
+  .avatargrid {
+    grid-template-columns: repeat(8, 1fr);
+  }
 }
 
 .avatarbtn {
@@ -253,7 +259,7 @@ h3 {
   cursor: pointer;
   display: grid;
   place-items: center;
-  padding: 10px 0;
+  padding: 1px 0;
   transition: transform 0.08s ease, border-color 0.12s ease;
 }
 
@@ -324,7 +330,9 @@ h3 {
 
 .podium {
   display: flex;
-  gap: 24px;
+  flex-wrap: wrap;
+  /* Leaves a phone's edges room for the crowns that lean out past their icon. */
+  gap: 12px;
   justify-content: center;
 }
 
@@ -809,11 +817,85 @@ h3 {
   flex: none;
 }
 
+/* The crown stands up out of the icon's box, so there is room left above. */
+.crowned {
+  --px: calc(1px * var(--scale));
+  position: relative;
+  display: inline-block;
+  flex: none;
+  padding-top: calc(17 * var(--px));
+  line-height: 0;
+}
+
+.crowned__crown {
+  position: absolute;
+  left: calc(var(--x) * var(--px));
+  top: calc((17 + var(--y)) * var(--px));
+  /* The crown is 22 × 20, at 13, 12 in a 48-pixel square. */
+  width: calc(22 * var(--px));
+  height: calc(20 * var(--px));
+  background: url('./assets/crown.png') calc(-13 * var(--px)) calc(-12 * var(--px)) /
+    calc(48 * var(--px)) no-repeat;
+  image-rendering: pixelated;
+  transform: rotate(var(--tilt));
+  transform-origin: 50% 100%;
+}
+
 @media (min-width: 900px) {
   .avatar {
     width: calc(48px * (var(--scale) + 1));
     height: calc(52px * (var(--scale) + 1));
   }
+
+  .crowned {
+    --px: calc(1px * (var(--scale) + 1));
+  }
+}
+
+/* ---------- the page of crowns ---------- */
+
+.crowns {
+  align-items: center;
+  /* Room for the crowns that lean out past their cards. */
+  padding-inline: 36px;
+}
+
+.crowns__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  width: 100%;
+  max-width: 1100px;
+}
+
+@media (min-width: 900px) {
+  .crowns__grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.crowns__card {
+  margin: 0;
+  padding: 12px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  text-transform: capitalize;
+}
+
+.crowns__colors {
+  display: flex;
+  gap: 6px;
+}
+
+.crowns__colors span {
+  width: 32px;
+  height: 20px;
+  border-radius: 6px;
 }
 
 .badge {
@@ -950,14 +1032,24 @@ h3 {
 }
 
 .doodle {
+  position: relative;
   width: max(200px, var(--side));
-  /* In steps of half a screen pixel per square, so they come out even. */
+  /* In even steps, so its pixels come out much the same size. */
   width: max(192px, round(down, var(--side), 32px));
-  aspect-ratio: 1;
+  /* The art is 384 × 400, the last 12 rows of it empty. */
+  aspect-ratio: 384 / 388;
   flex: none;
-  border-radius: 4px;
-  background: #000;
-  box-shadow: 0 0 0 3px var(--line);
+  background: url('./assets/canvas.png') top / 100% auto no-repeat;
+  image-rendering: pixelated;
+}
+
+/* The 348-pixel square inside the frame and clear of its shadow. */
+.doodle__ink {
+  position: absolute;
+  left: calc(16 / 384 * 100%);
+  top: calc(20 / 388 * 100%);
+  width: calc(348 / 384 * 100%);
+  height: calc(348 / 388 * 100%);
   image-rendering: pixelated;
 }
 
@@ -991,7 +1083,7 @@ h3 {
 
 @media (orientation: landscape) {
   .waiting {
-    --side: min(100dvh - 64px, 55vw);
+    --side: min(100dvh - 72px, 55vw);
     display: grid;
     grid-template-columns: auto minmax(0, 420px);
     grid-template-rows: 1fr auto auto auto 1fr;
@@ -1029,7 +1121,31 @@ h3 {
   }
 }
 
-/* No clock to leave room for. */
+/* Over everything, corner buttons too, and clearing as it runs out. */
+.tapguard {
+  position: fixed;
+  inset: 0;
+  z-index: 44;
+  background: var(--bg);
+  animation: tapguard 1s ease-in both;
+}
+
+@keyframes tapguard {
+  from {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* Three rows of icons, and no clock to leave room for. */
+@media (orientation: portrait) {
+  .waiting--solo {
+    --side: min(100vw - 32px, 100dvh - 370px);
+  }
+}
+
 .waiting.waiting--solo .waiting__say {
   grid-template-columns: auto;
 }
@@ -1037,12 +1153,14 @@ h3 {
 /* Every icon to choose from, in place of who is still writing. */
 .drawicons {
   display: grid;
-  grid-template-columns: repeat(4, 66px);
+  grid-template-columns: repeat(6, 52px);
   justify-content: center;
+  gap: 4px;
 }
 
 .drawicons .avatarbtn {
-  padding: 4px 0;
+  padding: 0;
+  border-radius: 10px;
 }
 
 .drawicons .avatar {
@@ -1287,6 +1405,12 @@ h3 {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--bg-raised);
+}
+
+/* Small on every screen: the winner above, crown and all, needs the room. */
+.standings__row .avatar {
+  width: 48px;
+  height: 52px;
 }
 
 .standings__row--you {

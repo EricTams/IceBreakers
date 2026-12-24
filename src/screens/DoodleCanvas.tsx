@@ -80,17 +80,24 @@ export function DoodleCanvas({ doodle, avatarId, onDraw }: Props) {
 
   return (
     <>
-      <canvas
-        ref={ref}
-        className={`doodle${onDraw ? ' doodle--live' : ''}`}
-        width={CANVAS_SIZE}
-        height={CANVAS_SIZE}
-        role="img"
-        aria-label="The drawing everyone is making"
-        {...(onDraw
-          ? { onPointerDown: press, onPointerMove: move, onPointerUp: lift, onPointerCancel: lift }
-          : {})}
-      />
+      <div className="doodle">
+        <canvas
+          ref={ref}
+          className={`doodle__ink${onDraw ? ' doodle--live' : ''}`}
+          width={CANVAS_SIZE}
+          height={CANVAS_SIZE}
+          role="img"
+          aria-label="The drawing everyone is making"
+          {...(onDraw
+            ? {
+                onPointerDown: press,
+                onPointerMove: move,
+                onPointerUp: lift,
+                onPointerCancel: lift,
+              }
+            : {})}
+        />
+      </div>
       {onDraw && (
         <div className="inks" role="group" aria-label="Your colors">
           {getAvatar(avatarId ?? '').colors.map((color, index) => (

@@ -80,7 +80,8 @@ npm run build
 
 To play through a relay locally, set `VITE_RELAY_URL`; see `.env.example`.
 Add `?as=name` before the `#` to be several players in one browser.
-Open `#/draw` to go straight to the canvas, with no room.
+Open `#/draw` to go straight to the canvas, with no room, or `#/crowns` to see
+every icon wearing the winner's crown.
 
 Pushing to `main` tests, builds and deploys. The relay's address comes from the
 repository variable `RELAY_URL`.

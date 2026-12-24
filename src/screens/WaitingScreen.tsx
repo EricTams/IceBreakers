@@ -32,6 +32,7 @@ export function WaitingScreen({ view, clockOffset, doodle, onDraw }: Props) {
       <div className="waiting__say">
         <p className="eyebrow">
           {madlibs ? 'Before we start' : `Round ${view.roundIndex + 1} of ${view.totalRounds}`}
+          {done && !madlibs && view.roundIndex > 0 && ` · ${view.roundIndex + 1}× points`}
         </p>
         <h1 className="headline">
           {done ? 'You’re done!' : madlibs ? 'Fill in the blanks' : 'What connects them?'}

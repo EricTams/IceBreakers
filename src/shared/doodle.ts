@@ -7,7 +7,8 @@
  * arrive in. So every copy ends up the same, and a phone can show its own
  * strokes at once without waiting to hear back.
  */
-export const CANVAS_SIZE = 64
+/** Fits the space inside the drawn frame exactly, at six of its pixels each. */
+export const CANVAS_SIZE = 58
 export const CANVAS_CELLS = CANVAS_SIZE * CANVAS_SIZE
 
 /** The most pixels one message may carry. Longer strokes go as several. */
@@ -78,8 +79,8 @@ export function createDoodle() {
   }
 }
 
-/** Character code of a bare pixel; inks follow it as letters. */
-const BARE = 96
+/** Character code of a bare pixel. Inks follow it, all plain text in JSON. */
+const BARE = 48
 
 /**
  * The pixels on a straight line between two, so a fast finger leaves a line

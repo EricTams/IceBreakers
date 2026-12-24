@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   MADLIBS_PER_PLAYER,
+  MAX_PLAYERS,
   READ_MS,
   REVEAL_MS,
   type RoomState,
@@ -10,7 +11,8 @@ import {
   VOTE_MS,
   createRoom,
 } from '../shared/gameState'
-import { type GameEvent, currentMatchup, pendingPlayers, reduce, sideOf } from './reducer'
+import { AVATARS } from '../shared/avatars'
+import { type GameEvent, currentMatchup, mayDraw, pendingPlayers, reduce, sideOf } from './reducer'
 import { tallyMatchup } from './scoring'
 import { viewFor } from './view'
 
@@ -30,7 +32,7 @@ function lobby(count: number): RoomState {
       playerId: `p${i}`,
       secret: `s${i}`,
       name: `P${i}`,
-      avatarId: 'fox',
+      avatarId: AVATARS[i]!.id,
       now: T0 + i,
     })
   }
@@ -96,7 +98,7 @@ describe('starting', () => {
       playerId: 'host',
       secret: 's',
       name: 'Host',
-      avatarId: 'fox',
+      avatarId: AVATARS[7]!.id,
       isHost: true,
       now: T0,
     })
@@ -296,5 +298,53 @@ describe('time and absence', () => {
     expect(state.phase).toBe('lobby')
     expect(state.roomCode).toBe('ACDF')
     expect(state.players.every((p) => p.score === 0)).toBe(true)
+  })
+})
+
+describe('icons', () => {
+  const joining = (playerId: string, avatarId: string): GameEvent => ({
+    type: 'JOIN',
+    playerId,
+    secret: `s${playerId.slice(1)}`,
+    name: playerId,
+    avatarId,
+    now: T0,
+  })
+
+  it('go to whoever asks first', () => {
+    const state = lobby(2)
+    const result = reduce(state, joining('p9', AVATARS[0]!.id))
+    expect(result.rejection?.code).toBe('avatar-taken')
+    expect(result.state).toBe(state)
+    expect(ok(state, joining('p9', AVATARS[2]!.id)).players).toHaveLength(3)
+  })
+
+  it('are free again once their owner leaves the lobby', () => {
+    const state = ok(lobby(2), { type: 'DISCONNECT', playerId: 'p0' })
+    expect(ok(state, joining('p9', AVATARS[0]!.id)).players).toHaveLength(2)
+  })
+
+  it('stay with a player who drops mid-game, and never cost anyone a seat', () => {
+    const away = ok(started(3), { type: 'DISCONNECT', playerId: 'p0' })
+    // p1 comes back asking for the icon p0 still has.
+    const { players } = ok(away, joining('p1', AVATARS[0]!.id))
+    expect(players.map((p) => p.avatarId)).toEqual(AVATARS.slice(0, 3).map((a) => a.id))
+  })
+
+  it('are enough for a full room', () => {
+    expect(AVATARS.length).toBeGreaterThanOrEqual(MAX_PLAYERS)
+  })
+})
+
+describe('drawing', () => {
+  it('is for players who have finished, while others are writing', () => {
+    let state = started(3)
+    expect(mayDraw(state, 'p0')).toBe(false)
+    for (const { id, playerId } of state.madlibs.filter((m) => m.playerId === 'p0')) {
+      state = ok(state, { type: 'ANSWER', playerId, taskId: id, text: 'x', now: T0 })
+    }
+    expect(mayDraw(state, 'p0')).toBe(true)
+    expect(mayDraw(state, 'p1')).toBe(false)
+    expect(mayDraw(lobby(3), 'p0')).toBe(false)
   })
 })

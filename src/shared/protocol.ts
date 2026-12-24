@@ -1,3 +1,4 @@
+import { CANVAS_CELLS, MAX_DRAW_CELLS, type Shade, type Stroke } from './doodle'
 import type { PlayerId, Side } from './gameState'
 import type { RoomView } from './view'
 
@@ -7,7 +8,7 @@ import type { RoomView } from './view'
  * today's host; the host checks this and tells them to refresh rather than
  * failing in some confusing downstream way.
  */
-export const PROTOCOL_VERSION = 1
+export const PROTOCOL_VERSION = 2
 
 /**
  * Client -> Host. Every message is an *intent*, never a fact: the client asks
@@ -43,17 +44,36 @@ export type ClientMessage =
   | { t: 'read'; matchupId: string }
   | { t: 'vote'; matchupId: string; side: Side }
   | { t: 'thumb'; matchupId: string; side: Side; on: boolean }
+  /**
+   * Pixels for the shared canvas. Which colour is the host's to say, from the
+   * player's icon. `at` is when, on the host's clock.
+   */
+  | { t: 'draw'; at: number; shade: Shade; cells: number[] }
   | { t: 'ping'; clientTime: number }
 
 /** Host -> Client. The host is the single source of truth. */
 export type HostMessage =
   | { t: 'welcome'; you: PlayerId; roomCode: string; hostTime: number }
   | { t: 'state'; view: RoomView }
+  /**
+   * Who has which icon. Goes to phones that have not joined yet too, since
+   * they are the ones choosing.
+   */
+  | { t: 'icons'; taken: TakenIcons }
+  /** The whole canvas, in place of whatever the phone had. See Doodle.load. */
+  | { t: 'canvas'; pixels: string }
+  /** What has been drawn since. Kept out of the view, which is far bigger. */
+  | { t: 'paint'; strokes: Stroke[] }
   | { t: 'pong'; clientTime: number; hostTime: number }
   | { t: 'error'; code: ErrorCode; message: string }
 
+/** Icon id to whoever has it. */
+export type TakenIcons = Record<string, PlayerId>
+
 export type ErrorCode =
   | 'room-full'
+  /** Somebody got to that icon first. The player has to pick again. */
+  | 'avatar-taken'
   | 'protocol-mismatch'
   | 'bad-secret'
   | 'game-in-progress'
@@ -93,6 +113,7 @@ export function refusalKind(code: ErrorCode): RefusalKind {
     // the client already knows who it was.
     case 'not-seated':
       return 'retry-later'
+    case 'avatar-taken':
     case 'invalid':
       return 'action'
   }
@@ -160,6 +181,21 @@ export function parseClientMessage(data: unknown): ClientMessage | null {
       }
       return { t: 'thumb', matchupId: msg['matchupId'], side: msg['side'], on: msg['on'] }
 
+    case 'draw': {
+      const { at, shade, cells } = msg
+      if (
+        typeof at !== 'number' ||
+        !Number.isFinite(at) ||
+        !isSide(shade) ||
+        !Array.isArray(cells) ||
+        cells.length > MAX_DRAW_CELLS ||
+        !cells.every((cell) => Number.isInteger(cell) && cell >= 0 && cell < CANVAS_CELLS)
+      ) {
+        return null
+      }
+      return { t: 'draw', at, shade, cells }
+    }
+
     case 'ping':
       if (typeof msg['clientTime'] !== 'number') return null
       return { t: 'ping', clientTime: msg['clientTime'] }
@@ -180,6 +216,9 @@ export function parseHostMessage(data: unknown): HostMessage | null {
   switch (msg['t']) {
     case 'welcome':
     case 'state':
+    case 'icons':
+    case 'canvas':
+    case 'paint':
     case 'pong':
     case 'error':
       // The host is trusted (it is the server), so a tag check is enough here;

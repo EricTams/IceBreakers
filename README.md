@@ -8,7 +8,8 @@ phone, and each round you get two words and have to say what connects them.
 ## How a game goes
 
 1. Someone taps **Start a game**, on a laptop, a TV or just their phone. Everyone
-   else scans the code or types it in, then picks a name and an avatar.
+   else scans the code or types it in, then picks a name and an icon. Icons are one each,
+   first come first served.
 2. The host starts the game. It takes 3 to 8 players.
 3. **Fill in the blanks.** Everyone gets five prompts asking for a good or bad
    person, place or thing. The answers become the words of the game.
@@ -27,6 +28,10 @@ phone, and each round you get two words and have to say what connects them.
 | Each vote | 100 | 200 | 300 |
 | Winning the pair | 50 | 100 | 150 |
 | Each thumbs up | 25 | 50 | 75 |
+
+Anyone who finishes writing early can draw on a shared canvas until the rest are
+done, in their icon's colour or a darker one. The shared screen shows it too. The
+newest pixel wins, and the drawing lasts the whole game.
 
 If only one of the two answered, they win the pair without a vote. If neither
 did, the pair is skipped.
@@ -52,10 +57,15 @@ src/
   screens/  everything after the lobby, for phones and the shared screen alike
 ```
 
+The canvas (`shared/doodle.ts`) travels outside the room state, as batches of
+pixels stamped with when they were drawn, so every screen settles on the same
+picture whatever order they arrive in.
+
 `game/view.ts` decides what each screen may know. Answers go only to the reader
 until they have been read, and authors go to nobody until the votes are in.
 
-To change the content, edit `src/game/prompts.ts` and `src/game/words.ts`.
+To change the content, edit `src/game/prompts.ts` and `src/game/words.ts`. Icons
+and their colours are in `src/shared/avatars.ts`.
 Timers and player limits are in `src/shared/gameState.ts`, and points are in
 `src/game/scoring.ts`.
 
@@ -70,6 +80,7 @@ npm run build
 
 To play through a relay locally, set `VITE_RELAY_URL`; see `.env.example`.
 Add `?as=name` before the `#` to be several players in one browser.
+Open `#/draw` to go straight to the canvas, with no room.
 
 Pushing to `main` tests, builds and deploys. The relay's address comes from the
 repository variable `RELAY_URL`.

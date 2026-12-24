@@ -262,7 +262,23 @@ h3 {
   transform: scale(1.06);
 }
 
-.avatarbtn:active {
+.avatarbtn:disabled {
+  position: relative;
+  cursor: not-allowed;
+}
+
+.avatarbtn:disabled .avatar {
+  opacity: 0.2;
+}
+
+.avatarbtn__taken {
+  position: absolute;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-dim);
+}
+
+.avatarbtn:active:not(:disabled) {
   transform: scale(0.95);
 }
 
@@ -889,6 +905,175 @@ h3 {
 
 .pair__and {
   color: var(--text-dim);
+}
+
+/* ---------- drawing while waiting ---------- */
+
+.waiting__say,
+.waiting__who {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.waiting__say p,
+.waiting__who p {
+  margin: 0;
+}
+
+/*
+ * The canvas is square, so it takes whatever the shorter way of the screen has
+ * to give. Upright, that is the width, with everything else above and below;
+ * sideways, it is the height, with everything else in a column beside it.
+ */
+.waiting {
+  /* What is left of the height once the words, colours and faces have theirs. */
+  --side: min(100vw - 32px, 100dvh - 330px);
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+/* On a phone the clock tucks in beside the headline to leave the canvas room. */
+.waiting:not(.waiting--shared) .waiting__say {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 2px 20px;
+}
+
+.waiting:not(.waiting--shared) .countdown {
+  grid-area: 1 / 2 / 4 / 3;
+  align-self: center;
+  font-size: 2.4rem;
+}
+
+.doodle {
+  width: max(200px, var(--side));
+  /* In steps of half a screen pixel per square, so they come out even. */
+  width: max(192px, round(down, var(--side), 32px));
+  aspect-ratio: 1;
+  flex: none;
+  border-radius: 4px;
+  background: #000;
+  box-shadow: 0 0 0 3px var(--line);
+  image-rendering: pixelated;
+}
+
+.doodle--live {
+  cursor: crosshair;
+  /* A finger here draws. It must not scroll, zoom or select. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.inks {
+  display: flex;
+  gap: 16px;
+}
+
+.ink {
+  width: 72px;
+  height: 48px;
+  padding: 0;
+  border: 3px solid var(--line);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.ink--on {
+  border-color: var(--text);
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--text);
+}
+
+@media (orientation: landscape) {
+  .waiting {
+    --side: min(100dvh - 64px, 55vw);
+    display: grid;
+    grid-template-columns: auto minmax(0, 420px);
+    grid-template-rows: 1fr auto auto auto 1fr;
+    gap: 14px 32px;
+  }
+
+  .waiting--shared {
+    grid-template-columns: auto minmax(0, 560px);
+  }
+
+  .waiting > .doodle {
+    grid-area: 1 / 1 / -1 / 2;
+  }
+
+  .waiting__say {
+    grid-area: 2 / 2;
+    justify-self: center;
+  }
+
+  .waiting > .inks {
+    grid-area: 3 / 2;
+    justify-self: center;
+  }
+
+  .waiting__who {
+    grid-area: 4 / 2;
+  }
+}
+
+/* A full room's faces only fit beside the canvas at their smallest. */
+@media (min-width: 900px) and (max-height: 850px) {
+  .waiting--shared .avatar {
+    width: 48px;
+    height: 52px;
+  }
+}
+
+/* No clock to leave room for. */
+.waiting.waiting--solo .waiting__say {
+  grid-template-columns: auto;
+}
+
+/* Every icon to choose from, in place of who is still writing. */
+.drawicons {
+  display: grid;
+  grid-template-columns: repeat(4, 66px);
+  justify-content: center;
+}
+
+.drawicons .avatarbtn {
+  padding: 4px 0;
+}
+
+.drawicons .avatar {
+  width: 48px;
+  height: 52px;
+}
+
+/* A phone on its side. The canvas holds still if a full room's faces scroll. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .waiting > .doodle {
+    align-self: start;
+    position: sticky;
+    top: 16px;
+  }
+
+  .waiting .headline {
+    font-size: 1.7rem;
+  }
+
+  .waiting .tagline {
+    font-size: 0.95rem;
+  }
+
+  .waiting .badges {
+    gap: 8px 12px;
+  }
+
+  .waiting .avatar {
+    width: 48px;
+    height: 52px;
+  }
 }
 
 /* ---------- head to head ---------- */

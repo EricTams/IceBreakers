@@ -2,6 +2,7 @@ import { RECOVERY_GRACE_MS, type RoomState } from '../shared/gameState'
 
 const STORAGE_KEY = 'icebreakers.host'
 const ALIVE_KEY = 'icebreakers.host.alive'
+const CANVAS_KEY = 'icebreakers.host.canvas'
 
 /**
  * How long the host can be away before its game is over rather than
@@ -98,10 +99,31 @@ export function loadRoom(): RoomState | null {
   }
 }
 
+/**
+ * The drawing, kept apart from the room because it changes many times a second
+ * and losing the last few strokes of it to a refresh costs nobody anything.
+ */
+export function saveCanvas(pixels: string): void {
+  try {
+    localStorage.setItem(CANVAS_KEY, pixels)
+  } catch {
+    // Storage full or unavailable: a refresh starts a clean canvas.
+  }
+}
+
+export function loadCanvas(): string {
+  try {
+    return localStorage.getItem(CANVAS_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
+
 export function clearRoom(): void {
   try {
     localStorage.removeItem(STORAGE_KEY)
     localStorage.removeItem(ALIVE_KEY)
+    localStorage.removeItem(CANVAS_KEY)
   } catch {
     // Nothing to do — a stale entry simply expires on age.
   }

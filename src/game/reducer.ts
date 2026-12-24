@@ -21,6 +21,7 @@ import {
   sanitizeName,
   sanitizeText,
 } from '../shared/gameState'
+import { isAvatar } from '../shared/avatars'
 import { draw } from './deck'
 import { dealRound } from './matchups'
 import { MADLIB_PROMPTS } from './prompts'
@@ -149,13 +150,16 @@ function join(state: RoomState, event: Extract<GameEvent, { type: 'JOIN' }>): Re
         rejection: { code: 'bad-secret', message: 'That seat belongs to someone else.' },
       }
     }
+    // Their own icon stands if they ask for one that has gone. Refusing would
+    // cost them the seat over it.
+    const free = avatarFree(state, event)
     const players = state.players.map((p) =>
       p.id === event.playerId
         ? {
             ...p,
             connected: true,
             name: sanitizeName(event.name) || p.name,
-            avatarId: event.avatarId,
+            avatarId: free ? event.avatarId : p.avatarId,
           }
         : p,
     )
@@ -182,6 +186,13 @@ function join(state: RoomState, event: Extract<GameEvent, { type: 'JOIN' }>): Re
     return { state, rejection: { code: 'invalid', message: 'Pick a name first.' } }
   }
 
+  if (!avatarFree(state, event)) {
+    return {
+      state,
+      rejection: { code: 'avatar-taken', message: 'Someone just took that icon. Pick another.' },
+    }
+  }
+
   const player: Player = {
     id: event.playerId,
     secret: event.secret,
@@ -193,6 +204,16 @@ function join(state: RoomState, event: Extract<GameEvent, { type: 'JOIN' }>): Re
   }
 
   return { state: seated({ ...state, players: [...state.players, player] }, event) }
+}
+
+/** Icons are one each, first come first served. */
+function avatarFree(
+  state: RoomState,
+  { playerId, avatarId }: Pick<Player, 'avatarId'> & { playerId: PlayerId },
+): boolean {
+  return (
+    isAvatar(avatarId) && !state.players.some((p) => p.avatarId === avatarId && p.id !== playerId)
+  )
 }
 
 /**
@@ -351,6 +372,16 @@ export function pendingPlayers(state: RoomState): PlayerId[] {
     default:
       return []
   }
+}
+
+/** The phases with a canvas: everyone writes at their own pace. */
+export function isWriting(state: RoomState): boolean {
+  return state.phase === 'madlibs' || state.phase === 'answering'
+}
+
+/** Drawing is for passing the time once there is nothing left to write. */
+export function mayDraw(state: RoomState, playerId: PlayerId): boolean {
+  return isWriting(state) && !pendingPlayers(state).includes(playerId)
 }
 
 /**

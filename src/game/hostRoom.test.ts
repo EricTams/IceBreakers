@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ClientHandlers } from '../net/transport'
+import { AVATARS, inkFor } from '../shared/avatars'
+import { createDoodle } from '../shared/doodle'
 import type { HostMessage } from '../shared/protocol'
 import { PROTOCOL_VERSION } from '../shared/protocol'
 import { BUILD_SHA } from '../version'
@@ -33,6 +35,13 @@ function installStorage() {
   })
 }
 
+/** Icons are one each, so every fake player needs their own. */
+const icons = new Map<string, string>()
+function iconOf(id: string): string {
+  if (!icons.has(id)) icons.set(id, AVATARS[icons.size]!.id)
+  return icons.get(id)!
+}
+
 /** A phone: says hello over the faked transport, then plays. */
 function phone(conn: string, id: string, build = BUILD_SHA) {
   return {
@@ -44,7 +53,7 @@ function phone(conn: string, id: string, build = BUILD_SHA) {
         playerId: id,
         secret: `s-${id}`,
         name: id,
-        avatarId: 'fox',
+        avatarId: iconOf(id),
         clientTime: Date.now(),
       }),
     hello: () =>
@@ -55,7 +64,7 @@ function phone(conn: string, id: string, build = BUILD_SHA) {
         playerId: id,
         secret: `s-${id}`,
         name: id,
-        avatarId: 'fox',
+        avatarId: iconOf(id),
         clientTime: Date.now(),
       }),
     start: () => peer.handlers.onMessage(conn, { t: 'start' }),
@@ -82,7 +91,7 @@ function localPlayer(room: ReturnType<typeof createHostRoom>, id: string) {
         playerId: id,
         secret: `s-${id}`,
         name: id,
-        avatarId: 'cat',
+        avatarId: iconOf(id),
         clientTime: Date.now(),
       }),
     start: () => transport.send({ t: 'start' }),
@@ -92,6 +101,7 @@ function localPlayer(room: ReturnType<typeof createHostRoom>, id: string) {
 beforeEach(() => {
   peer.handlers = null
   peer.sent = []
+  icons.clear()
   installStorage()
 })
 
@@ -112,8 +122,8 @@ describe('host playing on its own device', () => {
 
     host.start()
     expect(room.getState().phase).toBe('madlibs')
-    const last = host.seen.at(-1)!
-    expect(last.t === 'state' && last.view.tasks).toHaveLength(5)
+    const last = host.seen.filter((message) => message.t === 'state').at(-1)!
+    expect(last.view.tasks).toHaveLength(5)
     room.destroy()
   })
 })
@@ -156,7 +166,7 @@ describe('changing name and icon after being seated', () => {
       playerId: 'guest',
       secret: 's-guest',
       name: 'Renamed',
-      avatarId: 'unicorn',
+      avatarId: 'splat',
       clientTime: Date.now(),
     })
 
@@ -164,7 +174,7 @@ describe('changing name and icon after being seated', () => {
     expect(room.getState().players).toHaveLength(1)
     expect(after.id).toBe(before.id)
     expect(after.name).toBe('Renamed')
-    expect(after.avatarId).toBe('unicorn')
+    expect(after.avatarId).toBe('splat')
     expect(after.score).toBe(before.score)
 
     room.destroy()
@@ -214,6 +224,75 @@ describe('a phone on the wrong build', () => {
     phone('c1', 'current').hello()
     expect(room.getState().players).toHaveLength(1)
 
+    room.destroy()
+  })
+})
+
+describe('the shared canvas', () => {
+  const draw = (conn: string, cells: number[], at = Date.now()) =>
+    peer.handlers.onMessage(conn, { t: 'draw', at, shade: 1, cells })
+
+  /** Three players in, with the first done writing. */
+  function waiting() {
+    const room = createHostRoom(quiet)
+    for (const id of ['a', 'b', 'c']) phone(id, id).hello()
+    room.start()
+    for (const { id, playerId } of room.getState().madlibs) {
+      if (playerId === 'a') peer.handlers.onMessage('a', { t: 'answer', taskId: id, text: 'x' })
+    }
+    return room
+  }
+
+  it('takes strokes only from players who have finished, in their own colour', () => {
+    vi.useFakeTimers()
+    const room = waiting()
+    draw('b', [1])
+    draw('a', [2])
+    expect(room.doodle.inkAt(1)).toBe(0)
+    const ink = inkFor(iconOf('a'), 1)
+    expect(room.doodle.inkAt(2)).toBe(ink)
+
+    vi.advanceTimersByTime(200)
+    expect(peer.sent).toContainEqual({
+      t: 'paint',
+      strokes: [{ at: expect.any(Number), ink, cells: [2] }],
+    })
+    room.destroy()
+    vi.useRealTimers()
+  })
+
+  it('does not let a phone with a fast clock paint what nobody can paint over', () => {
+    vi.useFakeTimers()
+    const room = waiting()
+    draw('a', [3], Date.now() + 1e9)
+    vi.advanceTimersByTime(2000)
+    const { paint } = room.doodle
+    expect(paint({ at: Date.now(), ink: 5, cells: [3] })).toEqual([3])
+    room.destroy()
+    vi.useRealTimers()
+  })
+
+  it('is sent whole to a phone that comes back', () => {
+    const room = waiting()
+    draw('a', [7])
+    peer.sent = []
+    phone('a2', 'a').hello()
+    const sent = peer.sent.find((m: any) => m.t === 'canvas') as any
+    const copy = createDoodle()
+    copy.load(sent.pixels)
+    expect(copy.inkAt(7)).toBe(room.doodle.inkAt(7))
+    expect(copy.inkAt(7)).not.toBe(0)
+    room.destroy()
+  })
+})
+
+describe('a phone that has not joined yet', () => {
+  it('is told which icons are gone', () => {
+    const room = createHostRoom(quiet)
+    phone('a', 'a').hello()
+    peer.sent = []
+    peer.handlers.onConnect('new')
+    expect(peer.sent).toEqual([{ t: 'icons', taken: { [iconOf('a')]: 'a' } }])
     room.destroy()
   })
 })

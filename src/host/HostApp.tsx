@@ -121,7 +121,14 @@ function HostScreens() {
   if (state.phase === 'lobby') {
     return <Lobby state={state} onStart={room.start} onPlayHere={() => setPlayHere(true)} />
   }
-  return <GameScreen view={viewFor(state, null)} clockOffset={0} onRestart={room.restart} />
+  return (
+    <GameScreen
+      view={viewFor(state, null)}
+      clockOffset={0}
+      doodle={room.doodle}
+      onRestart={room.restart}
+    />
+  )
   }
 
   return (

@@ -1,15 +1,18 @@
 import type { ClientRoom } from '../client/useClientRoom'
+import type { Doodle } from '../shared/doodle'
 import type { RoomView } from '../shared/view'
 import { HeadToHead } from './HeadToHead'
 import { FinalScreen, RoundScoresScreen } from './Scores'
 import { WaitingScreen } from './WaitingScreen'
 import { WritingScreen } from './WritingScreen'
 
-export type PlayerActions = Pick<ClientRoom, 'answer' | 'read' | 'vote' | 'thumb' | 'restart'>
+export type PlayerActions = Pick<ClientRoom, 'answer' | 'read' | 'vote' | 'thumb' | 'draw' | 'restart'>
 
 interface Props {
   view: RoomView
   clockOffset: number
+  /** What everyone who has finished writing is drawing. */
+  doodle: Doodle
   /** Absent on the shared screen, which watches and never plays. */
   actions?: PlayerActions
   /** The shared screen's one button. */
@@ -21,7 +24,7 @@ interface Props {
  * differ only in what the host put in the view and in whether there is anyone
  * here to press things.
  */
-export function GameScreen({ view, clockOffset, actions, onRestart }: Props) {
+export function GameScreen({ view, clockOffset, doodle, actions, onRestart }: Props) {
   switch (view.phase) {
     case 'madlibs':
     case 'answering':
@@ -32,10 +35,17 @@ export function GameScreen({ view, clockOffset, actions, onRestart }: Props) {
           view={view}
           tasks={view.tasks}
           clockOffset={clockOffset}
+          doodle={doodle}
           onAnswer={actions.answer}
+          onDraw={actions.draw}
         />
       ) : (
-        <WaitingScreen view={view} clockOffset={clockOffset} />
+        <WaitingScreen
+          view={view}
+          clockOffset={clockOffset}
+          doodle={doodle}
+          onDraw={actions?.draw}
+        />
       )
 
     case 'reading':

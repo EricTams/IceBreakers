@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import type { ConnectFn } from '../net/transport'
 import { AvatarImage } from '../shared/AvatarImage'
 import { PlayerBadge } from '../shared/PlayerBadge'
-import { AVATARS, startingAvatar } from '../shared/avatars'
+import { AVATARS, freeAvatar, startingAvatar } from '../shared/avatars'
 import { MAX_NAME_LENGTH, MIN_PLAYERS_TO_START, sanitizeName } from '../shared/gameState'
 import { GameScreen } from '../screens/GameScreen'
 import { type Identity, shouldRejoinSilently } from './identity'
@@ -66,6 +66,9 @@ function PlayerScreens({ room, identity, roomCode, onLeave }: Props & { room: Cl
   const [name, setName] = useState(identity.name)
   const [avatarId, setAvatarId] = useState(() => startingAvatar(identity.avatarId))
   const [submitted, setSubmitted] = useState(false)
+  /** Whether that icon was this player's choice, so losing it needs saying. */
+  const [chose, setChose] = useState(avatarId === identity.avatarId)
+  const [bumped, setBumped] = useState(false)
 
   /*
    * Someone who has played before, arriving somewhere they have not: offer
@@ -89,11 +92,36 @@ function PlayerScreens({ room, identity, roomCode, onLeave }: Props & { room: Cl
   const me = view?.players.find((p) => p.id === view.you)
   const inLobby = Boolean(me)
 
-  // A refused join (room full, name taken) must return the button to a usable
+  const takenByOthers = new Set(
+    Object.keys(room.taken).filter((id) => room.taken[id] !== identity.playerId),
+  )
+  const lost = takenByOthers.has(avatarId)
+
+  // Somebody else got the icon this phone was on: move to one still going, so
+  // the button never offers something the host will refuse.
+  useEffect(() => {
+    if (!lost) return
+    const free = freeAvatar(takenByOthers)
+    if (!free) return
+    setAvatarId(free)
+    if (chose) setBumped(true)
+    setChose(false)
+    // Again for each icon, as the replacement can go in the same instant.
+  }, [lost, avatarId])
+
+  const iconNote = bumped && !room.problem && (
+    <p className="muted" role="status">
+      Someone else has your icon, so here’s another.
+    </p>
+  )
+
+  // A refused join (room full, icon taken) must return the button to a usable
   // state rather than leaving it stuck on "Joining…".
   useEffect(() => {
-    if (room.problem) setSubmitted(false)
-  }, [room.problem])
+    // Joining clears the last problem, so one that is here now is new, even if
+    // it says the same thing.
+    if (room.problem && submitted) setSubmitted(false)
+  }, [room.problem, submitted])
 
   if (room.status === 'error') {
     return (
@@ -127,7 +155,7 @@ function PlayerScreens({ room, identity, roomCode, onLeave }: Props & { room: Cl
 
           <AvatarImage avatarId={avatarId} scale={3} />
           <h2>{identity.name}</h2>
-          <p className="muted">You played as this last time.</p>
+          {iconNote || <p className="muted">You played as this last time.</p>}
 
           <div className="spacer" />
 
@@ -190,14 +218,21 @@ function PlayerScreens({ room, identity, roomCode, onLeave }: Props & { room: Cl
                 key={avatar.id}
                 type="button"
                 className={`avatarbtn${avatar.id === avatarId ? ' avatarbtn--on' : ''}`}
-                onClick={() => setAvatarId(avatar.id)}
-                aria-label={avatar.id}
+                disabled={takenByOthers.has(avatar.id)}
+                onClick={() => {
+                  setAvatarId(avatar.id)
+                  setChose(true)
+                  setBumped(false)
+                }}
+                aria-label={takenByOthers.has(avatar.id) ? `${avatar.id}, taken` : avatar.id}
                 aria-pressed={avatar.id === avatarId}
               >
                 <AvatarImage avatarId={avatar.id} />
+                {takenByOthers.has(avatar.id) && <span className="avatarbtn__taken">Taken</span>}
               </button>
             ))}
           </div>
+          {iconNote}
         </div>
 
         <div className="spacer" />
@@ -252,7 +287,7 @@ function PlayerScreens({ room, identity, roomCode, onLeave }: Props & { room: Cl
             Reconnecting…
           </div>
         )}
-        <GameScreen view={view!} clockOffset={room.clockOffset} actions={room} />
+        <GameScreen view={view!} clockOffset={room.clockOffset} doodle={room.doodle} actions={room} />
       </>
     )
   }
@@ -281,6 +316,8 @@ function PlayerScreens({ room, identity, roomCode, onLeave }: Props & { room: Cl
             // loaded at startup, which may be a name since changed.
             setName(me!.name)
             setAvatarId(startingAvatar(me!.avatarId))
+            setChose(false)
+            setBumped(false)
             setEditing(true)
           }}
         >

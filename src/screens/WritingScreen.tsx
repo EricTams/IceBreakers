@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { autoSubmitDelay } from '../client/autoSubmit'
 import { Countdown } from '../shared/Countdown'
+import type { Doodle, Shade } from '../shared/doodle'
 import { MAX_ANSWER_LENGTH, MAX_MADLIB_LENGTH } from '../shared/gameState'
 import type { RoomView, Task } from '../shared/view'
 import { WaitingScreen } from './WaitingScreen'
@@ -10,11 +11,13 @@ interface Props {
   view: RoomView
   tasks: Task[]
   clockOffset: number
+  doodle: Doodle
   onAnswer(taskId: string, text: string): void
+  onDraw(cells: number[], shade: Shade): void
 }
 
 /** One thing to write at a time, for madlibs and links both. */
-export function WritingScreen({ view, tasks, clockOffset, onAnswer }: Props) {
+export function WritingScreen({ view, tasks, clockOffset, doodle, onAnswer, onDraw }: Props) {
   // A phone that reloads mid-phase picks up at the first one it had not sent.
   const [index, setIndex] = useState(() => {
     const next = tasks.findIndex((task) => task.answer === null)
@@ -47,7 +50,7 @@ export function WritingScreen({ view, tasks, clockOffset, onAnswer }: Props) {
     const missing = tasks.findIndex((entry) => entry.answer === null)
     return (
       <>
-        <WaitingScreen view={view} clockOffset={clockOffset} />
+        <WaitingScreen view={view} clockOffset={clockOffset} doodle={doodle} onDraw={onDraw} />
         {missing !== -1 && (
           <button type="button" className="btn writing__missing" onClick={() => setIndex(missing)}>
             You left one blank

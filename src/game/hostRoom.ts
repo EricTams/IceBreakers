@@ -11,11 +11,14 @@ import {
   type ClientMessage,
   type HostMessage,
   PROTOCOL_VERSION,
+  type TakenIcons,
 } from '../shared/protocol'
+import { inkFor } from '../shared/avatars'
+import { DRAW_EVERY_MS, type Stroke, createDoodle } from '../shared/doodle'
 import { type PlayerId, type RoomState, createRoom } from '../shared/gameState'
 import { BUILD_SHA } from '../version'
-import { loadRoom, saveRoom, touchRoom } from './persistence'
-import { reduce } from './reducer'
+import { loadCanvas, loadRoom, saveCanvas, saveRoom, touchRoom } from './persistence'
+import { isWriting, mayDraw, reduce } from './reducer'
 import { viewFor } from './view'
 
 export interface HostRoomHandlers {
@@ -42,6 +45,13 @@ const ALIVE_EVERY_MS = 5_000
 const SUSPENSION_THRESHOLD_MS = 5_000
 
 /**
+ * How far ahead of the host's clock a stroke may claim to be. Phones only
+ * estimate that clock, so a little is honest, but one that was far out would
+ * otherwise paint pixels nobody could paint over.
+ */
+const CLOCK_SLACK_MS = 1_000
+
+/**
  * Owns the authoritative room: applies the pure reducer to messages arriving
  * from phones, then broadcasts the result. All game truth lives here, and the
  * host owns every deadline so no phone can rush or stall a round.
@@ -52,6 +62,14 @@ export function createHostRoom(handlers: HostRoomHandlers) {
   const resumed = loadRoom()
   let state: RoomState = resumed ?? createRoom('')
   let transport: HostTransport | null = null
+
+  /** One canvas for the whole game, picked up again each time people wait. */
+  const doodle = createDoodle()
+  if (resumed) doodle.load(loadCanvas())
+  /** Drawn since phones were last told. */
+  let strokes: Stroke[] = []
+  let strokesTimer: ReturnType<typeof setTimeout> | null = null
+  let canvasUnsaved = false
 
   /** Which player each live connection is authenticated as. */
   const connToPlayer = new Map<ConnId, PlayerId>()
@@ -69,16 +87,46 @@ export function createHostRoom(handlers: HostRoomHandlers) {
     else transport?.send(conn, message)
   }
 
+  /** To every phone on the line, seated or not, and the player here. */
+  function sendToAll(message: HostMessage): void {
+    transport?.broadcast(message)
+    localHandlers?.onMessage(message)
+  }
+
+  function sendStrokes(): void {
+    strokesTimer = null
+    if (strokes.length > 0) sendToAll({ t: 'paint', strokes })
+    strokes = []
+  }
+
+  function takenIcons(of: RoomState): TakenIcons {
+    return Object.fromEntries(of.players.map((player) => [player.avatarId, player.id]))
+  }
+
   function disconnectConn(conn: ConnId): void {
     if (conn !== LOCAL_CONN) transport?.disconnect(conn)
   }
 
   function setState(next: RoomState): void {
     if (next === state) return
+    const before = state
     state = next
     saveRoom(state)
     handlers.onStateChange(state)
     broadcastState()
+
+    const icons = takenIcons(state)
+    if (JSON.stringify(icons) !== JSON.stringify(takenIcons(before))) {
+      sendToAll({ t: 'icons', taken: icons })
+    }
+    if (isWriting(state) && state.phase !== before.phase) {
+      if (before.phase === 'lobby') doodle.load('')
+      // Everyone starts the wait from the same canvas, whatever strokes were
+      // cut off by the end of the last one.
+      strokes = []
+      canvasUnsaved = true
+      sendToAll({ t: 'canvas', pixels: doodle.encode() })
+    }
   }
 
   function broadcastState(): void {
@@ -165,6 +213,7 @@ export function createHostRoom(handlers: HostRoomHandlers) {
         })
         setState(result.state)
         broadcastState()
+        sendTo(conn, { t: 'canvas', pixels: doodle.encode() })
         return
       }
 
@@ -214,6 +263,22 @@ export function createHostRoom(handlers: HostRoomHandlers) {
         return
       }
 
+      case 'draw': {
+        const playerId = seatedPlayer(conn)
+        // Late strokes from a wait that just ended are nobody's mistake, so
+        // they are dropped without a word.
+        if (!playerId || !mayDraw(state, playerId)) return
+        const { avatarId } = state.players.find((player) => player.id === playerId)!
+        const at = Math.min(message.at, Date.now() + CLOCK_SLACK_MS)
+        const ink = inkFor(avatarId, message.shade)
+        const cells = doodle.paint({ at, ink, cells: message.cells })
+        if (cells.length === 0) return
+        strokes.push({ at, ink, cells })
+        canvasUnsaved = true
+        strokesTimer ??= setTimeout(sendStrokes, DRAW_EVERY_MS)
+        return
+      }
+
       case 'ping':
         sendTo(conn, {
           t: 'pong',
@@ -239,8 +304,9 @@ export function createHostRoom(handlers: HostRoomHandlers) {
         handlers.onStateChange(state)
         handlers.onReady(roomCode)
       },
-      onConnect() {
-        // Nothing to do until the client identifies itself with `hello`.
+      onConnect(conn) {
+        // All a phone needs before it says `hello`: which icons are left.
+        sendTo(conn, { t: 'icons', taken: takenIcons(state) })
       },
       onMessage: handleMessage,
       onDisconnect(conn) {
@@ -273,6 +339,8 @@ export function createHostRoom(handlers: HostRoomHandlers) {
     if (resumable && now - lastBeat >= ALIVE_EVERY_MS) {
       lastBeat = now
       touchRoom()
+      if (canvasUnsaved) saveCanvas(doodle.encode())
+      canvasUnsaved = false
     }
 
     // A gap far larger than the interval means this tab was suspended — the
@@ -292,6 +360,9 @@ export function createHostRoom(handlers: HostRoomHandlers) {
   return {
     getState: () => state,
 
+    /** For the shared screen to show. */
+    doodle,
+
     /** The buttons on the shared screen, for a host who is not also playing. */
     start: () =>
       setState(reduce(state, { type: 'START', playerId: null, now: Date.now() }).state),
@@ -305,7 +376,10 @@ export function createHostRoom(handlers: HostRoomHandlers) {
     attachLocalClient(clientHandlers: ClientHandlers): ClientTransport {
       localHandlers = clientHandlers
       // Asynchronous so the caller finishes wiring up before messages arrive.
-      queueMicrotask(() => localHandlers?.onOpen())
+      queueMicrotask(() => {
+        localHandlers?.onOpen()
+        sendTo(LOCAL_CONN, { t: 'icons', taken: takenIcons(state) })
+      })
 
       return {
         send(message) {
@@ -327,6 +401,7 @@ export function createHostRoom(handlers: HostRoomHandlers) {
 
     destroy() {
       clearInterval(timer)
+      if (strokesTimer) clearTimeout(strokesTimer)
       localHandlers = null
       transport?.destroy()
       transport = null

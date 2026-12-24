@@ -5,6 +5,7 @@ import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Home } from './Home'
 import { ClientApp } from './client/ClientApp'
 import { HostApp } from './host/HostApp'
+import { DrawPage } from './screens/DrawPage'
 import './styles.css'
 
 const root = document.getElementById('root')
@@ -20,6 +21,7 @@ createRoot(root).render(
         <Route path="/host" element={<HostApp />} />
         <Route path="/join/:code" element={<ClientApp />} />
         <Route path="/join" element={<ClientApp />} />
+        <Route path="/draw" element={<DrawPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </HashRouter>

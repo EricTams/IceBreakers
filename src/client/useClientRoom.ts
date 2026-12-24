@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { logEvent, setFacts } from '../net/diagnostics'
 import { type ClientTransport, type ConnectFn, describeFailure } from '../net/transport'
+import { inkFor } from '../shared/avatars'
+import { DRAW_EVERY_MS, type Doodle, MAX_DRAW_CELLS, type Shade, createDoodle } from '../shared/doodle'
 import type { Side } from '../shared/gameState'
-import { PROTOCOL_VERSION, refusalKind } from '../shared/protocol'
+import { PROTOCOL_VERSION, type TakenIcons, refusalKind } from '../shared/protocol'
 import type { RoomView } from '../shared/view'
 import { BUILD_SHA } from '../version'
 import { type Identity, saveIdentity, shouldRejoinSilently } from './identity'
@@ -23,6 +25,10 @@ export interface ClientRoom {
   problem: string | null
   /** Host clock minus local clock, so countdowns agree across devices. */
   clockOffset: number
+  /** Who has which icon, known before joining. */
+  taken: TakenIcons
+  /** This phone's copy of the shared canvas. */
+  doodle: Doodle
   join(name: string, avatarId: string): void
   start(): void
   restart(): void
@@ -30,6 +36,7 @@ export interface ClientRoom {
   read(matchupId: string): void
   vote(matchupId: string, side: Side): void
   thumb(matchupId: string, side: Side, on: boolean): void
+  draw(cells: number[], shade: Shade): void
 }
 
 const PING_INTERVAL_MS = 3000
@@ -57,6 +64,15 @@ export function useClientRoom(
   const [view, setView] = useState<RoomView | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const [clockOffset, setClockOffset] = useState(0)
+  const [taken, setTaken] = useState<TakenIcons>({})
+  const [doodle] = useState(createDoodle)
+  /** The same offset, for strokes, which are not drawn from a render. */
+  const offsetRef = useRef(0)
+  /** The icon the host has us down as, which is the colour we draw in. */
+  const avatarRef = useRef('')
+  /** Drawn here and not sent yet. */
+  const unsentRef = useRef<{ shade: Shade; cells: number[] }>({ shade: 0, cells: [] })
+  const drawTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const transportRef = useRef<ClientTransport | null>(null)
   /** Refused for a reason that may pass, so keep asking for a seat. */
@@ -93,7 +109,24 @@ export function useClientRoom(
     })
   }, [identity.playerId, identity.secret])
 
+  const sendDrawing = useCallback(() => {
+    if (drawTimerRef.current) clearTimeout(drawTimerRef.current)
+    drawTimerRef.current = null
+    const { shade, cells } = unsentRef.current
+    unsentRef.current = { shade, cells: [] }
+    const at = Date.now() + offsetRef.current
+    for (let i = 0; i < cells.length; i += MAX_DRAW_CELLS) {
+      const part = cells.slice(i, i + MAX_DRAW_CELLS)
+      transportRef.current?.send({ t: 'draw', at, shade, cells: part })
+    }
+  }, [])
+
   useEffect(() => {
+    const syncClock = (offset: number): void => {
+      offsetRef.current = offset
+      setClockOffset(offset)
+    }
+
     const transport = connect({
       onOpen() {
         setProblem(null)
@@ -111,6 +144,8 @@ export function useClientRoom(
             logEvent(`Seated as ${message.you}`, 'good')
             seatedRef.current = true
             waitingForSeatRef.current = false
+            // Near enough until the first ping comes back with better.
+            syncClock(message.hostTime - Date.now())
             // Written on every seating rather than only on the first, so the
             // front door offers the way back from when this phone was last
             // actually in the room — not from when it first asked to be.
@@ -128,8 +163,27 @@ export function useClientRoom(
             setProblem(null)
             break
           }
-          case 'state':
+          case 'state': {
+            const { players, you } = message.view
+            const me = players.find((player) => player.id === you)
+            if (me) {
+              avatarRef.current = me.avatarId
+              // The host may have kept us on our old icon, and the next hello
+              // should ask for the one we really have.
+              const creds = credentialsRef.current
+              if (creds) credentialsRef.current = { ...creds, avatarId: me.avatarId }
+            }
             setView(message.view)
+            break
+          }
+          case 'icons':
+            setTaken(message.taken)
+            break
+          case 'canvas':
+            doodle.load(message.pixels)
+            break
+          case 'paint':
+            message.strokes.forEach(doodle.paint)
             break
           case 'pong': {
             const now = Date.now()
@@ -137,7 +191,7 @@ export function useClientRoom(
             // Assume a symmetric path: the host's clock at "now" is its
             // timestamp plus half the round trip.
             const offset = message.hostTime + roundTrip / 2 - now
-            setClockOffset(offset)
+            syncClock(offset)
             // The ping is the one continuous proof the link still carries
             // traffic, so the panel shows it rather than the log.
             setFacts({ rttMs: Math.round(roundTrip), clockOffsetMs: Math.round(offset) })
@@ -147,6 +201,14 @@ export function useClientRoom(
             logEvent(`Host refused: ${message.code} — ${message.message}`, 'bad')
             setProblem(message.message)
             const kind = refusalKind(message.code)
+            // Nothing to ask again with until the player picks another, and
+            // the form for that needs a phone that is not still connecting.
+            if (message.code === 'avatar-taken' && !seatedRef.current) {
+              credentialsRef.current = null
+              waitingForSeatRef.current = false
+              setStatus('ready')
+              break
+            }
             // The one refusal that overrules what we think: the host is saying
             // this connection holds no seat, so whatever we believed about
             // being seated is out of date and asking again is the way back.
@@ -195,14 +257,18 @@ export function useClientRoom(
     return () => {
       clearInterval(pingTimer)
       clearInterval(rejoinTimer)
+      if (drawTimerRef.current) clearTimeout(drawTimerRef.current)
+      drawTimerRef.current = null
       transport.destroy()
       transportRef.current = null
     }
-  }, [connect, sendHello])
+  }, [connect, sendHello, doodle])
 
   const join = useCallback(
     (name: string, avatarId: string) => {
       credentialsRef.current = { name, avatarId }
+      // Cleared, so being refused twice for one reason still reads as news.
+      setProblem(null)
       // Storing the room alongside the name is what lets the next connection
       // tell a reconnect from a fresh game.
       saveIdentity({ ...identity, name, avatarId, lastRoom: roomCode, lastRoomAt: Date.now() })
@@ -230,12 +296,27 @@ export function useClientRoom(
       transportRef.current?.send({ t: 'thumb', matchupId, side, on }),
     [],
   )
+  const draw = useCallback(
+    (cells: number[], shade: Shade) => {
+      // Shown here straight away. If somebody else's pixel turns out to be
+      // newer, theirs replaces it when it arrives.
+      const at = Date.now() + offsetRef.current
+      doodle.paint({ at, ink: inkFor(avatarRef.current, shade), cells })
+      if (unsentRef.current.shade !== shade) sendDrawing()
+      unsentRef.current.shade = shade
+      unsentRef.current.cells.push(...cells)
+      drawTimerRef.current ??= setTimeout(sendDrawing, DRAW_EVERY_MS)
+    },
+    [doodle, sendDrawing],
+  )
 
   return {
     status,
     view,
     problem,
     clockOffset,
+    taken,
+    doodle,
     join,
     start,
     restart,
@@ -243,5 +324,6 @@ export function useClientRoom(
     read,
     vote,
     thumb,
+    draw,
   }
 }

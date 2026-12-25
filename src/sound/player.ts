@@ -21,8 +21,12 @@ const URLS: Record<Cue | 'loop', string> = {
 
 const MUTED_KEY = 'icebreakers.muted'
 
-let context: AudioContext | null = null
-let volume: GainNode | null = null
+// Otherwise an iPhone or iPad on silent plays nothing. Safari only.
+const { audioSession } = navigator as Navigator & { audioSession?: { type: string } }
+if (audioSession) audioSession.type = 'playback'
+
+const context = 'AudioContext' in window ? new AudioContext() : null
+const volume = context?.createGain()
 const buffers: Partial<Record<Cue | 'loop', AudioBuffer>> = {}
 
 let loopWanted = false
@@ -30,6 +34,12 @@ let loop: AudioBufferSourceNode | null = null
 
 let muted = readMuted()
 const listeners = new Set<() => void>()
+
+if (context && volume) {
+  volume.gain.value = muted ? 0 : 1
+  volume.connect(context.destination)
+  for (const name of Object.keys(URLS) as Array<Cue | 'loop'>) void load(context, name)
+}
 
 /** Call once. Every touch counts, since a phone call can take the sound away again. */
 export function unlockSoundOnTouch(): void {
@@ -39,15 +49,7 @@ export function unlockSoundOnTouch(): void {
 }
 
 function unlock(): void {
-  if (!context) {
-    if (!('AudioContext' in window)) return
-    context = new AudioContext()
-    volume = context.createGain()
-    volume.gain.value = muted ? 0 : 1
-    volume.connect(context.destination)
-    for (const name of Object.keys(URLS) as Array<Cue | 'loop'>) void load(context, name)
-  }
-  if (context.state !== 'running') void context.resume().catch(() => {})
+  if (context && context.state !== 'running') void context.resume().catch(() => {})
 }
 
 async function load(into: AudioContext, name: Cue | 'loop'): Promise<void> {
@@ -61,10 +63,18 @@ async function load(into: AudioContext, name: Cue | 'loop'): Promise<void> {
   }
 }
 
-export function playCue(cue: Cue): void {
-  // Dropped rather than kept for later: a sound for a moment that has gone is
-  // worse than none.
-  if (context?.state !== 'running') return
+/** How long a sound may wait for the phone to let it play. */
+const RESUME_MS = 300
+
+export async function playCue(cue: Cue): Promise<void> {
+  if (!context) return
+  if (context.state !== 'running') {
+    // Dropped if it takes any longer: a sound for a moment that has gone is
+    // worse than none, and they would all play together at the next touch.
+    const resumed = context.resume().then(() => true, () => false)
+    const late = new Promise<boolean>((done) => setTimeout(() => done(false), RESUME_MS))
+    if (!(await Promise.race([resumed, late]))) return
+  }
   start(cue)
 }
 

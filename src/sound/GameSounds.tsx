@@ -12,7 +12,7 @@ export function GameSounds({ view, clockOffset }: { view: RoomView; clockOffset:
   const before = useRef<RoomView | null>(null)
   useEffect(() => {
     const cue = cueBetween(before.current, view)
-    if (cue) playCue(cue)
+    if (cue) void playCue(cue)
     before.current = view
   }, [view])
 

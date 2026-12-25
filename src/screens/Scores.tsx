@@ -3,6 +3,7 @@ import { Countdown } from '../shared/Countdown'
 import type { PublicPlayer } from '../shared/gameState'
 import type { RoomView } from '../shared/view'
 import { PlayerBadge } from '../shared/PlayerBadge'
+import { Confetti } from './Confetti'
 
 export function RoundScoresScreen({ view, clockOffset }: { view: RoomView; clockOffset: number }) {
   return (
@@ -30,6 +31,7 @@ export function FinalScreen({
 
   return (
     <div className="screen screen--center">
+      {best > 0 && <Confetti />}
       <p className="eyebrow">Final scores</p>
       <h1 className="headline">
         {champions.length === 1 ? `${champions[0]!.name} wins!` : 'It’s a tie!'}

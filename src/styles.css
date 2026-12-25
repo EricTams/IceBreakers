@@ -34,6 +34,19 @@ body {
   font-family: var(--font);
   overscroll-behavior: none;
   touch-action: manipulation;
+  /* A long press or a stray drag mid-game should not highlight the words. */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Typing needs it, Safari above all, and the debug log is there to be copied. */
+input,
+textarea,
+.debug {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
 }
 
 h1,
@@ -336,6 +349,54 @@ h3 {
   justify-content: center;
 }
 
+/* Over the scores, under the corner buttons. */
+.confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confetti__fall {
+  position: absolute;
+  top: -40px;
+  left: var(--left);
+  animation: confetti-fall var(--fall) linear var(--delay) infinite backwards;
+}
+
+.confetti__piece {
+  display: block;
+  width: var(--size);
+  height: var(--size);
+  /* Six colours in a row, 16 pixels each. */
+  background: url('./assets/confetti.png') calc(var(--color) * 20%) 0 / 600% 100% no-repeat;
+  image-rendering: pixelated;
+  animation: confetti-flutter var(--flutter) ease-in-out infinite alternate;
+}
+
+@keyframes confetti-fall {
+  to {
+    transform: translateY(calc(100vh + 80px));
+  }
+}
+
+/* Side to side while turning over, as paper does. */
+@keyframes confetti-flutter {
+  from {
+    transform: translateX(calc(-1 * var(--sway))) rotate(0deg) rotateX(-70deg) rotateY(-20deg);
+  }
+  to {
+    transform: translateX(var(--sway)) rotate(var(--spin)) rotateX(70deg) rotateY(40deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confetti {
+    display: none;
+  }
+}
+
 /* ---------- home ---------- */
 
 .home {
@@ -427,6 +488,25 @@ h3 {
 
 .debugbtn:active {
   opacity: 1;
+}
+
+/* Beside it, and easier to see: this one is for everybody. */
+.mutebtn {
+  position: fixed;
+  left: calc(max(10px, env(safe-area-inset-left)) + 44px);
+  bottom: max(10px, env(safe-area-inset-bottom));
+  z-index: 40;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--bg-sunken);
+  color: var(--text-dim);
+  opacity: 0.75;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
 }
 
 /* Something has already gone wrong: stop being subtle about it. */

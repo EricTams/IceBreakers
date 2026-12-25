@@ -6,6 +6,7 @@ import { createClientTransport } from '../net/connect'
 import type { ClientHandlers } from '../net/transport'
 import { isValidRoomCode, normalizeRoomCode } from '../shared/roomCode'
 import { useArming } from '../shared/useArming'
+import { MuteButton } from '../sound/MuteButton'
 import { PlayerFlow } from './PlayerFlow'
 import { forgetRoom, loadIdentity } from './identity'
 
@@ -53,6 +54,7 @@ export function ClientApp() {
     <>
       <PlayerFlow connect={connect} identity={identity} roomCode={roomCode} onLeave={leave} />
       <Leave onLeave={leave} />
+      <MuteButton />
       <DebugPanel />
     </>
   )

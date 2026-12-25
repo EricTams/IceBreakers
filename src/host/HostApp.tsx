@@ -10,6 +10,8 @@ import { clearRoom } from '../game/persistence'
 import { viewFor } from '../game/view'
 import { GameScreen } from '../screens/GameScreen'
 import { useArming } from '../shared/useArming'
+import { GameSounds } from '../sound/GameSounds'
+import { MuteButton } from '../sound/MuteButton'
 import { JoinPanel, Lobby } from './Lobby'
 import { useBigScreen } from './useBigScreen'
 import { useHostRoom } from './useHostRoom'
@@ -25,6 +27,7 @@ export function HostApp() {
     <>
       <HostScreens />
       <NewGame />
+      <MuteButton />
       <DebugPanel />
     </>
   )
@@ -135,6 +138,8 @@ function HostScreens() {
     <>
       {status === 'ready' && failure && <TroubleBanner failure={failure} />}
       {screen()}
+      {/* A player on this device brings their own. */}
+      {status === 'ready' && !playing && <GameSounds view={viewFor(state, null)} clockOffset={0} />}
     </>
   )
 }

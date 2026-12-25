@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 
+import { LOW_TIME_MS } from './gameState'
+
 interface Props {
   /** Absolute epoch ms on the host's clock. */
   deadline: number | null
@@ -30,8 +32,8 @@ export function Countdown({ deadline, clockOffset = 0, className, label }: Props
   if (deadline === null) return null
 
   const seconds = Math.ceil(remaining / 1000)
-  // The last ten seconds are the ones people react to, so mark them.
-  const urgent = seconds <= 10
+  // The last few seconds are the ones people react to, so mark them.
+  const urgent = remaining <= LOW_TIME_MS
 
   return (
     <span

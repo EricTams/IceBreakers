@@ -6,6 +6,7 @@ import { PlayerBadge } from '../shared/PlayerBadge'
 import { AVATARS, freeAvatar, startingAvatar } from '../shared/avatars'
 import { MAX_NAME_LENGTH, MIN_PLAYERS_TO_START, sanitizeName } from '../shared/gameState'
 import { GameScreen } from '../screens/GameScreen'
+import { GameSounds } from '../sound/GameSounds'
 import { type Identity, shouldRejoinSilently } from './identity'
 import { type ClientRoom, useClientRoom } from './useClientRoom'
 
@@ -30,6 +31,7 @@ export function PlayerFlow({ connect, ...props }: Props & { connect: ConnectFn }
   return (
     <>
       <PlayerScreens room={room} {...props} />
+      {room.view && <GameSounds view={room.view} clockOffset={room.clockOffset} />}
       {props.onLeave && cutOff && (
         <Unreachable roomCode={props.roomCode} onLeave={props.onLeave} />
       )}

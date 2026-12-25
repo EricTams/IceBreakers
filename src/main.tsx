@@ -7,10 +7,13 @@ import { ClientApp } from './client/ClientApp'
 import { HostApp } from './host/HostApp'
 import { CrownsPage } from './screens/CrownsPage'
 import { DrawPage } from './screens/DrawPage'
+import { unlockSoundOnTouch } from './sound/player'
 import './styles.css'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('#root missing from index.html')
+
+unlockSoundOnTouch()
 
 createRoot(root).render(
   <StrictMode>

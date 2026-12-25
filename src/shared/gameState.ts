@@ -114,6 +114,9 @@ export const VOTE_MS = 25_000
 export const REVEAL_MS = 12_000
 export const SCORES_MS = 10_000
 
+/** The end of a countdown, when it turns urgent and the low-time loop plays. */
+export const LOW_TIME_MS = 10_000
+
 /**
  * How long a resumed room waits for phones to find their way back. Clients
  * retry with backoff capped at 8s, so this covers a couple of attempts.

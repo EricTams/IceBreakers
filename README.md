@@ -54,12 +54,16 @@ src/
   net/      the transports, behind one interface
   host/     host device: lobby, shared screen, loopback for the local player
   client/   joining, identity, reconnecting
+  sound/    which sound goes with what, the player for them, the mute button
   screens/  everything after the lobby, for phones and the shared screen alike
 ```
 
 The canvas (`shared/doodle.ts`) travels outside the room state, as batches of
 pixels stamped with when they were drawn, so every screen settles on the same
 picture whatever order they arrive in.
+
+Every device plays sound, once it has been touched. `sound/cues.ts` decides what
+plays when; the low-time loop is only for a player who has yet to submit.
 
 `game/view.ts` decides what each screen may know. Answers go only to the reader
 until they have been read, and authors go to nobody until the votes are in.
